@@ -1,0 +1,92 @@
+# CLAUDE.md: Drip (context for AI sessions)
+
+Owner is not technical: explain plainly, give exact steps. App is headed for Google Play: keep it Play-ready.
+Owner wants the UI fun, uncluttered (never "science lab"), with smooth high-quality animations.
+Never show hex codes or ΔE to players (the debug screen only).
+
+## Stack
+Kotlin 2.2.21 · AGP 8.13.2 · Gradle 8.14.3 · KSP 2.3.4 · Compose BOM 2025.10.00 (+ material3-window-size-class)
+· Room 2.8.5 · DataStore Preferences 1.2.1. minSdk 26, compile/targetSdk 36, JDK 17. Material 3 only as a base.
+One activity, MVVM (activity-scoped ViewModels + StateFlow). Custom nav (no navigation library): `nav/DripNav.kt`.
+Play build: no permissions at all. Fonts: Fredoka + Nunito variable TTFs (res/font), OFL texts in assets/licenses.
+Toolchain on this PC: `%USERPROFILE%\Android\{jdk17,sdk,gradle-8.14.3}`. Bash: `export JAVA_HOME=/c/Users/srini/Android/jdk17`;
+`export MSYS_NO_PATHCONV=1` for adb. Emulator AVD `binnder_pixel` (API 35). R8 builds take ~15 min while the
+emulator runs; run them in the background. Slow screenshots of animations: `adb shell settings put global animator_duration_scale 10`.
+Debug builds log each Endless recipe (logcat tag `Drip`). Long-press the Home logo opens the debug mixer (debug only).
+
+## Folders (app package com.srini.drip; engine package com.srini.drip.engine)
+- engine: Pigment, Recipe, Rgb, PaintMixer, ColorScience, SeededRandom, TargetGenerator(+DailyTargets, EndlessTargets),
+  EndlessGame, DailyRun(+ShareText), Scoring, Streaks, Hints, SaveCodec. 54 tests.
+- app: `DripApp`/`AppContainer` (daily repo, stats, progress, settings, sound, `today` flow, `resets` flow)
+  · `data/` Room `DailyRecord`(date ISO PK, bestScore, attempts, bestMixColor ARGB, perTargetMatches CSV, completed, assisted),
+  DataStores: settings / stats (endless best, total drops) / progress (encoded runs in progress)
+  · `game/GameStage` shared game screen (glass, blobs, assist bar, celebrations, card slot) · `game/Endless*`
+  · `daily/Daily*` (+RunSummaryScreen) · `home/` · `history/` (pager calendar) · `settings/` · `onboarding/`
+  · `game/glass/` Glass canvas, AGSL SwirlShader (API 33+, fallback gradient), Tilt sensor · `audio/SoundFx` (PCM synth)
+  · `ui/` theme/fonts, Adaptive (window size class), MenuScaffold, Buttons (PaintBlob, DripPill, RoundIconButton), icons, PaintBurst.
+- applicationId `com.srini.drip` (permanent once on Play); debug suffix `.debug`. versionCode 1, versionName 1.0.0.
+
+## Build flavors and OTA (dimension "channel")
+- `play` → "Drip": offline, no permissions, signed with upload key (`keystore.properties`). `bundlePlayRelease`.
+- `beta` → "Drip Beta", id `com.srini.drip.beta`: self-updating from GitHub. `src/beta/AndroidManifest.xml` adds
+  INTERNET + REQUEST_INSTALL_PACKAGES + FileProvider (`${applicationId}.updates`, cache/updates/).
+  versionCode = env `DRIP_VERSION_CODE` (CI: 1000 + run number), versionNameSuffix `-beta.<code>`,
+  signed by env `OTA_STORE_FILE`/`OTA_STORE_PASSWORD` (alias `ota`). Debug build type → "Drip Dev".
+- Repo: public `yuvapanaji/drip` (owner chose public so the app can download without credentials).
+  `.github/workflows/beta.yml`: on push to main (and manual) → `:engine:test assembleBetaRelease` → GitHub Release
+  `beta-<code>` with `drip.apk` + `update.json` {versionCode, versionName, notes (commit subject), sha256, apkUrl}.
+  Skips with a warning if secrets `OTA_KEYSTORE_BASE64` / `OTA_STORE_PASSWORD` are missing (set by `setup-ota.ps1`;
+  key in %USERPROFILE%\DripKeys\drip-beta.jks).
+- App side: `update/AppUpdater` (main) + `createUpdater()` per flavor (play → null; beta → `GithubUpdater`).
+  Checks `BuildConfig.UPDATE_BASE_URL` + `update.json` (Home on open, throttled 30 min; Settings → Updates forces),
+  downloads, verifies SHA-256, opens the system installer (ACTION_VIEW). `UpdateCard` on Home.
+  Local test: build betaDebug with `-PupdateBaseUrl=http://10.0.2.2:8000/` (debug-only cleartext config in src/debug)
+  and serve update.json + drip.apk with `python -m http.server 8000 --bind 127.0.0.1`. Verified v1→v2 on emulator.
+- Commits in this public repo use the GitHub noreply email (repo-local git config), not the owner's Gmail.
+
+## Rules and numbers
+- Glass max 12 drops. Black only in Endless from round 15.
+- Mix: RYB counts scaled to max 1 → trilinear Gosset-Chen cube (W=(1,1,1) R=(1,0,0) Y=(1,1,0) B=(.163,.373,.6)
+  RY=(1,.5,0) RB=(.5,0,.5) YB=(0,.66,.2) RYB=(.2,.094,0)) → lerp to white by white/total → lerp to black by black/total.
+- Match % = clamp(100 − ΔE00×2.5, 0, 100), 1 decimal (D65 Lab).
+- Targets: recipe 2–10 drops, ≥2 colors, ≤2 black, GCD-reduced; reject muddy (chroma<15, L<20, L>96) and ΔE<15 vs previous.
+- Daily: seed yyyyMMdd, 8 targets; target score = match + 10 if 1 ≤ drops ≤ recipe drops; max 880. Unlimited attempts,
+  best counts. Attempt is counted on the first Done of a run. Calendar swatch = best-matching mix of the best run.
+- Endless: need 80%+1/round (max 96). 3 lives. Pass → +round(match), next round. Miss → −1 life, new color, same round.
+  Target i uses RNG seed*1_000_003 + i*7_919. maxDrops = min(10, 4+(round−1)/2).
+- Streak: consecutive local dates with a finished run; alive until today ends. Share: 🟩≥95 🟨≥85 🟧≥70 🟥.
+- Assist (setting): live match % + hint (start with / needs more / too much / too light / too dark / so close).
+  Daily records made with assist get `assisted=true` (small marker in calendar, "· assist" in share text).
+
+## Key decisions (why)
+- Engine is a JVM module: forces "no Android imports", fast tests. Own PRNG so daily puzzles never change;
+  `dailyTargetsAreStableAcrossVersions` pins 2026-12-08's recipes. Only change deliberately.
+- Liquid drawn in exact mix color, no shading → a perfect match truly disappears. Blob buttons get shading only.
+- Games in progress saved (debounced 150 ms) via SaveCodec to DataStore; resumed on launch. Stats written per round.
+- Daily run that started yesterday is discarded when the Daily screen is re-entered on a new day (finishing across
+  midnight while on screen still counts for the start date). `today` flow re-checks the date every 20 s.
+- Reset all data clears Room + stats + progress (keeps settings) and emits `resets` so open games restart.
+- Slosh is deliberately subtle (0.45 × gravity slope). Reduce-motion (animator scale 0) disables fall/swirl/slosh/burst.
+- Release: R8 + resource shrink; signing from `keystore.properties` (gitignored) made by `make-upload-key.ps1`;
+  key lives in %USERPROFILE%\DripKeys (outside OneDrive). Play App Signing expected.
+
+## Status
+- [x] M1 engine + tests + debug mixer · [x] M2 Endless visuals/animations · [x] M3 Daily, Room, resume
+- [x] M4 Home, History calendar, stats, Share · [x] M5 Onboarding, Settings, assist, sound, haptics
+- [x] M6 large fonts (200%), tablet portrait/landscape, phone landscape, dark mode, resume after kill (all checked on emulator)
+- [x] M7 icon + store art (store/art, StoreArt.java), R8, signing scripts, listing + privacy policy (store/)
+- [x] OTA: Drip Beta flavor + GitHub Actions releases + in-app updater (tested locally end to end)
+
+## Next steps / ideas
+Owner to run setup-ota.ps1 once (creates beta key + secrets, triggers first release), install drip.apk from
+Releases on the phone. Later: make-upload-key.ps1 + build-release.ps1, create the Play Console app, run a closed test (12 testers,
+14 days for new personal accounts). Possible later: more languages (strings are inline English in Compose), widgets,
+a monthly "palette" share image, Baseline Profile module for faster cold start.
+
+## Known issues
+- Before Play launch decide whether to keep the beta flavor (it must never be uploaded to Play: Play disallows
+  self-updating apps and REQUEST_INSTALL_PACKAGES for games).
+- Debug builds start slowly on the emulator (5–15 s); release (R8) is much faster.
+- UI strings are hard-coded English (not in strings.xml), so translating needs a pass first.
+- A tap in the first ~100 ms of a blob's bouncy entrance may miss (starts at 40% size).
+- Project lives in OneDrive: if a build fails with "file locked", pause OneDrive sync or move the folder.

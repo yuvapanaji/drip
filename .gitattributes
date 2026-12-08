@@ -1,0 +1,8 @@
+# Keep shell scripts Unix-style so GitHub's Linux build robot can run them.
+gradlew text eol=lf
+*.sh text eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.png binary
+*.ttf binary
+*.jar binary

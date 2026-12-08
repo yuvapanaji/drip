@@ -1,0 +1,88 @@
+# Every push to main builds a signed "Drip Beta" and publishes it as the latest GitHub Release.
+# Drip Beta on your phone checks releases/latest/download/update.json and offers the update in the app.
+#
+# Needs two repository secrets, set once by setup-ota.ps1:
+#   OTA_KEYSTORE_BASE64  the beta signing key (base64)
+#   OTA_STORE_PASSWORD   its password
+name: Beta update
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: beta-release
+  cancel-in-progress: false
+
+jobs:
+  beta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check for the signing key
+        id: key
+        env:
+          OTA_KEYSTORE_BASE64: ${{ secrets.OTA_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$OTA_KEYSTORE_BASE64" ]; then
+            echo "::warning::No beta signing key yet. Run setup-ota.ps1 on your PC once; it will start the first build."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-java@v4
+        if: steps.key.outputs.ready == 'true'
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.key.outputs.ready == 'true'
+
+      - name: Test and build the signed beta
+        if: steps.key.outputs.ready == 'true'
+        env:
+          OTA_KEYSTORE_BASE64: ${{ secrets.OTA_KEYSTORE_BASE64 }}
+          OTA_STORE_PASSWORD: ${{ secrets.OTA_STORE_PASSWORD }}
+        run: |
+          # Secrets saved from Windows may carry invisible line endings: strip them.
+          printf '%s' "$OTA_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > "$RUNNER_TEMP/ota.jks"
+          export OTA_STORE_PASSWORD="$(printf '%s' "$OTA_STORE_PASSWORD" | tr -d '\r\n')"
+          export OTA_STORE_FILE="$RUNNER_TEMP/ota.jks"
+          # Each run gets a higher version number, so phones always see it as newer.
+          export DRIP_VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))
+          echo "DRIP_VERSION_CODE=$DRIP_VERSION_CODE" >> "$GITHUB_ENV"
+          chmod +x gradlew
+          ./gradlew --no-daemon --stacktrace :engine:test assembleBetaRelease
+          rm -f "$RUNNER_TEMP/ota.jks"
+
+      - name: Publish the release
+        if: steps.key.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp "$(ls app/build/outputs/apk/beta/release/*.apk | head -1)" drip.apk
+          BASE=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts | head -1)
+          NAME="$BASE-beta.$DRIP_VERSION_CODE"
+          TAG="beta-$DRIP_VERSION_CODE"
+          SHA=$(sha256sum drip.apk | cut -d' ' -f1)
+          NOTES=$(git log -1 --pretty=%s)
+          jq -n \
+            --argjson code "$DRIP_VERSION_CODE" \
+            --arg name "$NAME" \
+            --arg notes "$NOTES" \
+            --arg sha "$SHA" \
+            --arg url "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/drip.apk" \
+            '{versionCode: $code, versionName: $name, notes: $notes, sha256: $sha, apkUrl: $url}' > update.json
+          cat update.json
+          gh release create "$TAG" drip.apk update.json \
+            --title "Drip Beta $NAME" \
+            --notes "$NOTES" \
+            --latest
