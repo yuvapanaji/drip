@@ -38,24 +38,25 @@ jobs:
           fi
 
       - uses: actions/setup-java@v6
-        if: steps.key.outputs.ready == 'true'
         with:
           distribution: temurin
           java-version: "17"
 
       - uses: gradle/actions/setup-gradle@v6
-        if: steps.key.outputs.ready == 'true'
 
-      - name: Test and build the signed beta
-        if: steps.key.outputs.ready == 'true'
+      # Always test and build, so a broken push is caught even before the signing key exists.
+      # Without the key the build is unsigned and nothing is published.
+      - name: Test and build the beta
         env:
           OTA_KEYSTORE_BASE64: ${{ secrets.OTA_KEYSTORE_BASE64 }}
           OTA_STORE_PASSWORD: ${{ secrets.OTA_STORE_PASSWORD }}
         run: |
-          # Secrets saved from Windows may carry invisible line endings: strip them.
-          printf '%s' "$OTA_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > "$RUNNER_TEMP/ota.jks"
-          export OTA_STORE_PASSWORD="$(printf '%s' "$OTA_STORE_PASSWORD" | tr -d '\r\n')"
-          export OTA_STORE_FILE="$RUNNER_TEMP/ota.jks"
+          if [ -n "$OTA_KEYSTORE_BASE64" ]; then
+            # Secrets saved from Windows may carry invisible line endings: strip them.
+            printf '%s' "$OTA_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > "$RUNNER_TEMP/ota.jks"
+            export OTA_STORE_PASSWORD="$(printf '%s' "$OTA_STORE_PASSWORD" | tr -d '\r\n')"
+            export OTA_STORE_FILE="$RUNNER_TEMP/ota.jks"
+          fi
           # Each run gets a higher version number, so phones always see it as newer.
           export DRIP_VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))
           echo "DRIP_VERSION_CODE=$DRIP_VERSION_CODE" >> "$GITHUB_ENV"
