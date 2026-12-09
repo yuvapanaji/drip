@@ -2,6 +2,8 @@ package com.srini.drip.settings
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import com.srini.drip.notify.Reminders
@@ -62,6 +64,9 @@ import com.srini.drip.ui.components.updateStatusText
 import com.srini.drip.update.UpdateState
 import androidx.activity.compose.LocalActivity
 import kotlinx.coroutines.launch
+
+/** Drip's privacy policy (docs/privacy.html, served by GitHub Pages). Play requires a link inside the app. */
+private const val PRIVACY_POLICY_URL = "https://yuvapanaji.github.io/drip/privacy.html"
 
 @Composable
 fun SettingsScreen(onBack: () -> Unit, onReplayIntro: () -> Unit) {
@@ -125,6 +130,10 @@ fun SettingsScreen(onBack: () -> Unit, onReplayIntro: () -> Unit) {
             }
         }
         ActionRow(DripIcons.Play, "Replay the intro", null, onClick = onReplayIntro)
+        ActionRow(DripIcons.Shield, "Privacy policy", "Nothing leaves your phone. Tap to read the full policy") {
+            // Opens in the phone's browser, so Drip itself still needs no internet permission.
+            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_POLICY_URL))) }
+        }
         ActionRow(DripIcons.Book, "Font licenses", "Fredoka and Nunito, SIL Open Font License") { showLicenses = true }
         ActionRow(DripIcons.Trash, "Reset all data", if (resetDone) "All clear. Fresh start!" else "History, streaks, best scores and saved games") {
             confirmReset = true

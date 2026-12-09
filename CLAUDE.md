@@ -113,8 +113,14 @@ Test the reminder: `cmd alarm set-time` to 18:01, then `cmd jobscheduler run -f 
   (1080×2160, demo-mode status bar), `store/PLAY-LAUNCH.md` owner guide, `docs/` Pages site with privacy policy.
 
 ## Next steps / ideas
-Owner: turn on GitHub Pages (main, /docs), make-upload-key.ps1 + build-release.ps1, create the Play Console app per
-`store/PLAY-LAUNCH.md`, closed test (12 testers, 14 days for new personal accounts). Possible later: more languages (strings are inline English in Compose), widgets,
+Done 2026-12-09: GitHub Pages on (main, /docs; privacy URL https://yuvapanaji.github.io/drip/privacy.html live);
+Play Console app created (developer account "ShriCodes", package com.srini.drip, en-US, Game, Free, Play's automatic
+protection on). Play Console forms filled 2026-12-09: privacy URL, sign-in (none), ads (no), target 13+, data safety
+(no data), government/financial/health (none), advertising ID (no), trader status (not a trader for Drip), category
+Game→Puzzle, contact email, listing texts (draft). Still open: content rating questionnaire (owner must tick IARC
+terms), listing images (icon, feature graphic, screenshots: owner uploads). Settings now has a "Privacy policy" row
+(Play requires an in-app link; opens the Pages URL in the browser). Owner next: make-upload-key.ps1 +
+build-release.ps1, closed test with 12 testers for 14 days. Possible later: more languages (strings are inline English in Compose), widgets,
 a monthly "palette" share image, Baseline Profile module for faster cold start.
 
 ## Known issues
