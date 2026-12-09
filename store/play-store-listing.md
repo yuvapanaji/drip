@@ -47,7 +47,7 @@ Pour slowly. Make it vanish.
 ## Graphics checklist
 - App icon 512×512: `store/art/icon-512.png`
 - Feature graphic 1024×500: `store/art/feature-graphic.png`
-- Phone screenshots: `store/screenshots/01_home.png` … `07_rush.png` (1080×2160, upload in this order).
+- Phone screenshots: `store/screenshots/01_home.png` … `08_home_played.png` (1080×1920, exactly 9:16 as Play requires; upload in this order).
   Re-take them after big UI changes (see `store/PLAY-LAUNCH.md`, "Re-making the art").
 
 ## Content rating questionnaire (IARC)

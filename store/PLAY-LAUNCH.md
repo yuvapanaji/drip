@@ -51,7 +51,7 @@ Pages site once: on github.com open **yuvapanaji/drip → Settings → Pages**, 
 - **Short and full description:** copy from `store/play-store-listing.md`.
 - **App icon:** `store/art/icon-512.png`
 - **Feature graphic:** `store/art/feature-graphic.png`
-- **Phone screenshots:** all seven from `store/screenshots/`, in number order.
+- **Phone screenshots:** all eight from `store/screenshots/` (1080×1920, Play's required 9:16 shape), in number order.
 - **Category:** Game → Puzzle. **Tags:** Puzzle, Casual, Relaxing, Brain games, Offline.
 - **Contact email:** required and shown publicly. Consider a separate address just for the game.
 
@@ -77,7 +77,7 @@ After 14 days the dashboard offers **Apply for production**. Answer the short qu
 ## Re-making the art
 - Icon: the launcher icon lives in `app/src/main/res/drawable/ic_launcher_*.xml`. After changing it, run
   `%USERPROFILE%\Android\jdk17\bin\java store\art\StoreArt.java` to redraw `icon-512.png` and the feature graphic.
-- Screenshots: Claude can re-take them on the emulator (1080×2160, clean status bar). Ask "retake the store screenshots".
+- Screenshots: Claude can re-take them on the emulator (1080×1920 = 9:16, which Play requires; clean status bar). Ask "retake the store screenshots".
 
 ## What was checked (9 December 2026)
 - Every screen scanned for screen-reader labels and 48dp tap targets; text contrast at least 4.5:1

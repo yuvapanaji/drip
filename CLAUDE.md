@@ -109,16 +109,16 @@ Test the reminder: `cmd alarm set-time` to 18:01, then `cmd jobscheduler run -f 
 - [x] Phone landscape for the new screens: Home, Quiz and FinalScoreCard go two-column when
   heightSizeClass == Compact (`MenuScaffold(maxWidth)`, `DripCard(maxWidth)`). Zen result card never auto-advances.
 
-- [x] Play prep (2026-12-09): a11y/UX audit + fixes, new icon + feature graphic, 7 screenshots in `store/screenshots/`
-  (1080×2160, demo-mode status bar), `store/PLAY-LAUNCH.md` owner guide, `docs/` Pages site with privacy policy.
+- [x] Play prep (2026-12-09): a11y/UX audit + fixes, new icon + feature graphic, 8 screenshots in `store/screenshots/`
+  (1080×1920: Play requires exactly 9:16; `wm size 1080x1920` + demo-mode status bar), `store/PLAY-LAUNCH.md` owner guide, `docs/` Pages site with privacy policy.
 
 ## Next steps / ideas
 Done 2026-12-09: GitHub Pages on (main, /docs; privacy URL https://yuvapanaji.github.io/drip/privacy.html live);
 Play Console app created (developer account "ShriCodes", package com.srini.drip, en-US, Game, Free, Play's automatic
 protection on). Play Console forms filled 2026-12-09: privacy URL, sign-in (none), ads (no), target 13+, data safety
 (no data), government/financial/health (none), advertising ID (no), trader status (not a trader for Drip), category
-Game→Puzzle, contact email, listing texts (draft). Still open: content rating questionnaire (owner must tick IARC
-terms), listing images (icon, feature graphic, screenshots: owner uploads). Settings now has a "Privacy policy" row
+Game→Puzzle, contact email, listing texts (draft), content rating done (Everyone / PEGI 3 / all ages). Still open:
+listing images (icon, feature graphic, 8 screenshots: owner uploads; the in-app browser can't upload files). Settings now has a "Privacy policy" row
 (Play requires an in-app link; opens the Pages URL in the browser). Owner next: make-upload-key.ps1 +
 build-release.ps1, closed test with 12 testers for 14 days. Possible later: more languages (strings are inline English in Compose), widgets,
 a monthly "palette" share image, Baseline Profile module for faster cold start.
