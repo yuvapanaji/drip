@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -94,7 +95,7 @@ fun QuizScreen(onHome: () -> Unit, viewModel: QuizViewModel = viewModel(factory 
     val q = state.question
     val bg by animateColorAsState(q.target.color.toColor(), tween(if (reduceMotion) 0 else 600), label = "bg")
     val dark = ColorScience.prefersDarkContent(q.target.color)
-    val content = if (dark) DripColors.Ink else Color.White
+    val content = if (dark) DripColors.OnColorDark else Color.White
     SystemBarsAppearance(darkIcons = dark)
 
     // Sounds, buzz and confetti for each answer.
@@ -130,7 +131,7 @@ fun QuizScreen(onHome: () -> Unit, viewModel: QuizViewModel = viewModel(factory 
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(horizontal = 24.dp).semantics { heading() },
             )
-            Text("“${q.target.name}”", style = MaterialTheme.typography.bodyMedium, color = content.copy(alpha = 0.7f))
+            Text("“${q.target.name}”", style = MaterialTheme.typography.bodyMedium, color = content)
         }
     }
     val options: @Composable () -> Unit = {
@@ -176,12 +177,12 @@ fun QuizScreen(onHome: () -> Unit, viewModel: QuizViewModel = viewModel(factory 
                     Text(
                         "Question ${state.index + 1} of ${RecipeQuiz.QUESTIONS}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = content.copy(alpha = 0.75f),
+                        color = content,
                     )
                 },
                 trailing = {
                     Text("${state.score}", style = MaterialTheme.typography.headlineMedium, color = content)
-                    Text("correct", style = MaterialTheme.typography.bodySmall, color = content.copy(alpha = 0.75f))
+                    Text("correct", style = MaterialTheme.typography.bodySmall, color = content)
                 },
             )
             if (sideways) {
@@ -286,7 +287,7 @@ private fun OptionCard(recipe: Recipe, index: Int, picked: Int?, correct: Int, r
             .then(if (answered && isRight) Modifier.border(3.dp, ink, RoundedCornerShape(24.dp)) else Modifier)
             .clickable(enabled = !answered, role = Role.Button, onClick = onPick)
             .padding(horizontal = 16.dp, vertical = 12.dp)
-            .semantics(mergeDescendants = true) {
+            .clearAndSetSemantics {
                 contentDescription = "Option ${index + 1}: $description" +
                     if (answered) (if (isRight) ", correct" else if (isPicked) ", your pick, wrong" else "") else ""
             },
@@ -306,7 +307,7 @@ private fun OptionCard(recipe: Recipe, index: Int, picked: Int?, correct: Int, r
                 Modifier.size(40.dp).clip(CircleShape).background(PaintMixer.mix(recipe).toColor()).border(2.dp, ink.copy(alpha = 0.15f), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                if (isRight) Icon(DripIcons.Check, contentDescription = null, tint = if (ColorScience.prefersDarkContent(PaintMixer.mix(recipe))) DripColors.Ink else Color.White, modifier = Modifier.size(22.dp))
+                if (isRight) Icon(DripIcons.Check, contentDescription = null, tint = if (ColorScience.prefersDarkContent(PaintMixer.mix(recipe))) DripColors.OnColorDark else Color.White, modifier = Modifier.size(22.dp))
             }
         }
     }

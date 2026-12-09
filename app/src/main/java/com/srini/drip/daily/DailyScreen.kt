@@ -29,6 +29,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -117,7 +118,7 @@ fun DailyScreen(
                     Text(
                         "Daily ${shownIndex + 1} of $count · attempt ${run.attempt}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = content.copy(alpha = 0.75f),
+                        color = content,
                     )
                 },
                 trailing = {
@@ -159,7 +160,7 @@ private fun ProgressDots(count: Int, done: Int, current: Int, color: Color) {
         horizontalArrangement = Arrangement.spacedBy(5.dp),
         modifier = Modifier
             .padding(top = 4.dp)
-            .semantics(mergeDescendants = true) { contentDescription = "$done of $count colors done" },
+            .clearAndSetSemantics { contentDescription = "$done of $count colors done" },
     ) {
         repeat(count) { i ->
             val scale by animateFloatAsState(if (i == current) 1.4f else 1f, spring(dampingRatio = 0.4f), label = "dot")
@@ -210,14 +211,14 @@ fun RunSummaryScreen(summary: RunSummary, onPlayAgain: () -> Unit, onHome: () ->
     MenuScaffold(title = null, onBack = onHome) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             DripBuddy(bestMix, mood, 76.dp, reduceMotion = reduceMotion)
-            Text("DAILY · ${date.uppercase()}", style = MaterialTheme.typography.labelMedium, color = ink.copy(alpha = 0.6f))
+            Text("DAILY · ${date.uppercase()}", style = MaterialTheme.typography.labelMedium, color = ink.copy(alpha = 0.7f))
             Text(
                 "${shown.toInt()}",
                 style = MaterialTheme.typography.displayLarge.copy(fontSize = 88.sp, lineHeight = 92.sp),
                 color = ink,
                 modifier = Modifier.semantics { contentDescription = "Score ${run.displayScore} out of ${run.maxScore}" },
             )
-            Text("out of ${run.maxScore}", style = MaterialTheme.typography.titleSmall, color = ink.copy(alpha = 0.6f))
+            Text("out of ${run.maxScore}", style = MaterialTheme.typography.titleSmall, color = ink.copy(alpha = 0.7f))
             Spacer(Modifier.height(10.dp))
             if (summary.isNewBest) {
                 WiggleBadge(if (run.attempt == 1) "Today's score!" else "New best today!", reduceMotion, delayMillis = 1200)
@@ -234,7 +235,7 @@ fun RunSummaryScreen(summary: RunSummary, onPlayAgain: () -> Unit, onHome: () ->
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier
                             .graphicsLayer { scaleX = pop.value; scaleY = pop.value }
-                            .semantics(mergeDescendants = true) {
+                            .clearAndSetSemantics {
                                 contentDescription = String.format(Locale.getDefault(), "%s: %.0f percent", r.target.name, r.match)
                             },
                     ) {
@@ -256,7 +257,7 @@ fun RunSummaryScreen(summary: RunSummary, onPlayAgain: () -> Unit, onHome: () ->
                         style = MaterialTheme.typography.titleMedium,
                         color = ink,
                     )
-                    Text(StreakTitles.title(summary.streak), style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.6f))
+                    Text(StreakTitles.title(summary.streak), style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.7f))
                 }
             }
             Spacer(Modifier.height(16.dp))
@@ -282,7 +283,7 @@ fun RunSummaryScreen(summary: RunSummary, onPlayAgain: () -> Unit, onHome: () ->
             Text(
                 "Only your best run of the day counts.",
                 style = MaterialTheme.typography.bodySmall,
-                color = ink.copy(alpha = 0.55f),
+                color = ink.copy(alpha = 0.7f),
                 modifier = Modifier.padding(10.dp),
             )
         }

@@ -16,7 +16,13 @@ object Scoring {
 
     /** Daily: match % plus a 10-point bonus when the player used no more drops than the hidden recipe. */
     fun dailyTargetScore(matchPercent: Double, dropsUsed: Int, recipeDrops: Int): Double =
-        matchPercent + if (dropsUsed in 1..recipeDrops) EFFICIENCY_BONUS else 0.0
+        matchPercent + if (earnsThriftyBonus(matchPercent, dropsUsed, recipeDrops)) EFFICIENCY_BONUS else 0.0
+
+    /** The thrifty bonus needs a decent mix too: no prize for a few random drops. */
+    const val THRIFTY_MIN_MATCH = 50.0
+
+    fun earnsThriftyBonus(matchPercent: Double, dropsUsed: Int, recipeDrops: Int): Boolean =
+        dropsUsed in 1..recipeDrops && matchPercent >= THRIFTY_MIN_MATCH
 
     const val ENDLESS_LIVES = 3
     const val ENDLESS_START_REQUIRED = 80.0

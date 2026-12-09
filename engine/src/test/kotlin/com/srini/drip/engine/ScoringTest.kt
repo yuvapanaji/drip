@@ -9,6 +9,9 @@ class ScoringTest {
         assertEquals(110.0, Scoring.dailyTargetScore(100.0, dropsUsed = 3, recipeDrops = 3), 0.0)
         assertEquals(102.5, Scoring.dailyTargetScore(92.5, dropsUsed = 2, recipeDrops = 3), 0.0)
         assertEquals(92.5, Scoring.dailyTargetScore(92.5, dropsUsed = 4, recipeDrops = 3), 0.0)
+        // A poor mix gets no thrifty bonus, however few drops it used.
+        assertEquals(30.0, Scoring.dailyTargetScore(30.0, dropsUsed = 1, recipeDrops = 3), 0.0)
+        assertEquals(60.0, Scoring.dailyTargetScore(50.0, dropsUsed = 3, recipeDrops = 3), 0.0)
         assertEquals(550, Scoring.MAX_DAILY_SCORE)
         assertEquals(880, Scoring.maxDailyScore(8))
     }

@@ -64,8 +64,10 @@ Each time you want the newest version:
    powershell -ExecutionPolicy Bypass -File .\build-release.ps1
    ```
    It creates `release\drip-<version>.aab`.
-3. Follow `store/play-store-listing.md` (texts, graphics, content rating, data safety, testing steps).
-   Graphics are in `store/art/`. Host `store/privacy-policy.md` and paste its link into Play Console.
+3. Follow **`store/PLAY-LAUNCH.md`**: every Play Console screen in order (listing, content rating, data safety,
+   closed test with 12 testers for 14 days, going live). Texts: `store/play-store-listing.md`. Icon and feature
+   graphic: `store/art/`. Screenshots: `store/screenshots/`. Privacy policy web page: `docs/privacy.html`
+   (served by GitHub Pages at https://yuvapanaji.github.io/drip/privacy.html once Pages is on).
 4. For each update, raise `versionCode` and `versionName` in `app/build.gradle.kts` first.
 
 ## Build and test by hand
@@ -108,7 +110,9 @@ Drip/
 │  ├─ ui/                        theme, fonts, buttons, icons, confetti, Dot the mascot, pop-ups, streak badge
 │  └─ debug/                     developer color mixer (debug builds only)
 ├─ app/schemas/                  database schema history (for safe upgrades)
-├─ store/                        Play listing text, privacy policy, art (+ StoreArt.java)
+├─ store/                        Play launch guide, listing text, privacy policy, screenshots,
+│                                art (StoreArt.java draws the Play icon + feature graphic; make_icon.py writes the launcher icon)
+├─ docs/                         small website for GitHub Pages: privacy policy page
 ├─ .github/workflows/beta.yml    GitHub build robot: push to main → new Drip Beta release
 ├─ setup-ota.ps1                 one-time Drip Beta key + GitHub secrets setup
 ├─ run-on-phone.ps1              build + install Drip Dev on a USB phone

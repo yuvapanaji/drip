@@ -125,8 +125,8 @@ object ColorScience {
     /** True when dark text reads better than light text on [background]. */
     fun prefersDarkContent(background: Rgb): Boolean {
         val lum = relativeLuminance(background)
-        // Contrast vs near-black ink (lum ~0.01) and vs white (lum 1.0).
-        val contrastDark = (lum + 0.05) / (0.01 + 0.05)
+        // Contrast vs black text (lum 0) and vs white (lum 1.0). With black the worst mid-tone still gets 4.58:1.
+        val contrastDark = (lum + 0.05) / 0.05
         val contrastLight = (1.0 + 0.05) / (lum + 0.05)
         return contrastDark >= contrastLight
     }

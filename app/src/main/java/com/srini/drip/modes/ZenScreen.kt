@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.srini.drip.DripApp
+import com.srini.drip.engine.Scoring
 import com.srini.drip.game.GameFeel
 import com.srini.drip.game.GameStage
 import com.srini.drip.game.GameTopBar
@@ -56,7 +57,7 @@ fun ZenScreen(onHome: () -> Unit, viewModel: ZenViewModel = viewModel(factory = 
                     Text(
                         "Zen · ${state.mixedThisSession} mixed · no score, no rush",
                         style = MaterialTheme.typography.bodySmall,
-                        color = content.copy(alpha = 0.75f),
+                        color = content,
                     )
                 },
                 trailing = {
@@ -74,7 +75,7 @@ fun ZenScreen(onHome: () -> Unit, viewModel: ZenViewModel = viewModel(factory = 
                     chips = emptyList(),
                     note = null,
                     dropsUsed = r.dropsUsed,
-                    thrifty = r.dropsUsed <= r.target.recipe.totalDrops,
+                    thrifty = Scoring.earnsThriftyBonus(r.match, r.dropsUsed, r.target.recipe.totalDrops),
                     buttonText = "Next color",
                     reduceMotion = rm,
                     onContinue = viewModel::next,

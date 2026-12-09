@@ -106,6 +106,7 @@ fun DripBuddy(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                         role = Role.Button,
+                        onClickLabel = "show a paint fact",
                     ) {
                         scope.launch {
                             squish.snapTo(1f)

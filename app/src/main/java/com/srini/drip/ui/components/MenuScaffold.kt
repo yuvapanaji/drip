@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.srini.drip.BuildConfig
 import com.srini.drip.ui.MenuMaxWidth
 import com.srini.drip.ui.SystemBarsAppearance
 
@@ -116,7 +117,9 @@ fun SplitSwatch(mix: Color, target: Color, size: Dp, outline: Color, modifier: M
 fun shareText(context: Context, text: String) {
     val send = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
-        putExtra(Intent.EXTRA_TEXT, text)
+        // The Play build adds the store link so friends can find the game.
+        val full = if (BuildConfig.SHARE_URL.isEmpty()) text else "$text\n${BuildConfig.SHARE_URL}"
+        putExtra(Intent.EXTRA_TEXT, full)
     }
     context.startActivity(Intent.createChooser(send, "Share your Drip"))
 }

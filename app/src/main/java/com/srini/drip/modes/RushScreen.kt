@@ -92,7 +92,7 @@ fun RushScreen(onHome: () -> Unit, viewModel: RushViewModel = viewModel(factory 
                 onBack = onHome,
                 title = {
                     RollingTitle(game.target.name, content)
-                    Text("Rush · ${game.cleared} colors", style = MaterialTheme.typography.bodySmall, color = content.copy(alpha = 0.75f))
+                    Text("Rush · ${game.cleared} colors", style = MaterialTheme.typography.bodySmall, color = content)
                 },
                 trailing = {
                     Clock(state.remainingMs, content)
@@ -167,6 +167,8 @@ private fun Clock(remainingMs: Long, content: Color) {
         String.format(Locale.ROOT, "%d:%02d", secs / 60, secs % 60),
         style = MaterialTheme.typography.titleLarge,
         color = if (urgent) Color.White else content,
+        maxLines = 1,
+        softWrap = false,
         modifier = Modifier
             .semantics { contentDescription = "$secs seconds left" }
             .graphicsLayer { scaleX = pulse.value; scaleY = pulse.value }
@@ -202,7 +204,7 @@ private fun FloatingFeedback(key: Int, points: Int, bonusMs: Long, passed: Boole
             color = content,
         )
         if (bonusMs > 0) {
-            Text("+${(bonusMs / 1000.0).roundToInt()}s", fontFamily = Fredoka, fontSize = 26.sp, color = content.copy(alpha = 0.85f))
+            Text("+${(bonusMs / 1000.0).roundToInt()}s", fontFamily = Fredoka, fontSize = 26.sp, color = content)
         }
     }
 }

@@ -134,7 +134,7 @@ fun SettingsScreen(onBack: () -> Unit, onReplayIntro: () -> Unit) {
         Text(
             "Drip ${BuildConfig.VERSION_NAME}\nNo ads, no accounts, no tracking. Works fully offline.",
             style = MaterialTheme.typography.bodySmall,
-            color = ink.copy(alpha = 0.5f),
+            color = ink.copy(alpha = 0.7f),
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -167,7 +167,7 @@ private fun Section(title: String) {
     Text(
         title.uppercase(),
         style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.55f),
+        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
         modifier = Modifier.semantics { heading() }.padding(start = 4.dp, bottom = 6.dp),
     )
 }

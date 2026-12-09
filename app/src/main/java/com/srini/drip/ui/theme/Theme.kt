@@ -19,6 +19,8 @@ object DripColors {
     val Ink = Color(0xFF15161C)     // deep ink for dark menus and dark text
     val InkSoft = Color(0xFF262833)
     val Accent = Color(0xFF2A4FD6)
+    /** Dark text on target/paint colors: pure black keeps every mid-tone color at 4.5:1 or better. */
+    val OnColorDark = Color(0xFF000000)
 }
 
 private val LightScheme = lightColorScheme(
@@ -56,7 +58,7 @@ fun Rgb.toColor(): Color = Color(toArgb())
 
 /** Text/icon color that stays readable on top of [background] (a target or mix color). */
 fun contentColorOn(background: Rgb): Color =
-    if (ColorScience.prefersDarkContent(background)) DripColors.Ink else Color.White
+    if (ColorScience.prefersDarkContent(background)) DripColors.OnColorDark else Color.White
 
 /** The color a single drop of [pigment] shows on its button (exactly the paint's pure color). */
 fun pigmentColor(pigment: Pigment): Color = PaintMixer.mix(Recipe().plus(pigment)).toColor()

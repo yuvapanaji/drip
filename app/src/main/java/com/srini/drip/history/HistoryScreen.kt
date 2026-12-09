@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -92,14 +93,14 @@ fun HistoryScreen(onBack: () -> Unit, viewModel: HistoryViewModel = viewModel(fa
                 Text(
                     "Each finished day becomes a paint swatch in the color of your best mix. Tap one to see it.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = ink.copy(alpha = 0.6f),
+                    color = ink.copy(alpha = 0.7f),
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().padding(8.dp),
                 )
             }
         }
         Spacer(Modifier.height(20.dp))
-        Text("STATS", style = MaterialTheme.typography.labelMedium, color = ink.copy(alpha = 0.6f))
+        Text("STATS", style = MaterialTheme.typography.labelMedium, color = ink.copy(alpha = 0.7f))
         Spacer(Modifier.height(10.dp))
         val fmt = NumberFormat.getIntegerInstance()
         val tiles = listOf(
@@ -192,7 +193,7 @@ private fun PaletteCalendar(state: HistoryUiState, selected: LocalDate?, onSelec
                 Text(
                     firstDay.plus(i.toLong()).getDisplayName(TextStyle.NARROW, locale),
                     style = MaterialTheme.typography.labelSmall,
-                    color = ink.copy(alpha = 0.5f),
+                    color = ink.copy(alpha = 0.7f),
                     textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f),
                 )
@@ -254,15 +255,17 @@ private fun DayCell(
     }
     Box(
         Modifier
-            .padding(3.dp)
             .fillMaxWidth()
             .aspectRatio(1f)
+            // The whole cell is the tap target (48dp+); the 3dp gap between circles is only visual.
+            .clip(CircleShape)
+            .clickable(enabled = !isFuture, role = Role.Button) { onSelect(date) }
+            .clearAndSetSemantics { contentDescription = description }
+            .padding(3.dp)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .clip(CircleShape)
             .then(if (swatch != null) Modifier.background(swatch.toColor()) else Modifier)
-            .then(if (isToday || isSelected) Modifier.border(2.dp, ink, CircleShape) else Modifier)
-            .clickable(enabled = !isFuture, role = Role.Button) { onSelect(date) }
-            .semantics { contentDescription = description },
+            .then(if (isToday || isSelected) Modifier.border(2.dp, ink, CircleShape) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -272,7 +275,7 @@ private fun DayCell(
             color = when {
                 swatch != null -> contentColorOn(swatch)
                 isFuture -> ink.copy(alpha = 0.25f)
-                else -> ink.copy(alpha = 0.55f)
+                else -> ink.copy(alpha = 0.7f)
             },
         )
         if (record?.assisted == true) {
@@ -319,13 +322,13 @@ private fun DayDetail(date: LocalDate, record: DailyRecord?) {
                 Text(
                     "${record.attempts} ${if (record.attempts == 1) "attempt" else "attempts"}" + if (record.assisted) " · assist mode" else "",
                     style = MaterialTheme.typography.bodySmall,
-                    color = content.copy(alpha = 0.8f),
+                    color = content,
                 )
             } else {
                 Text(
                     if ((record?.attempts ?: 0) > 0) "Started but not finished" else "No Daily that day",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = content.copy(alpha = 0.75f),
+                    color = content,
                 )
             }
         }

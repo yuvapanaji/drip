@@ -21,6 +21,8 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -53,6 +55,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -164,20 +167,25 @@ fun HomeScreen(
         }
     }
     val daily: @Composable () -> Unit = {
-        val a = rememberPop(60, reduceMotion, damping = 0.7f)
-        Box(Modifier.graphicsLayer { alpha = a.value; translationY = (1 - a.value) * 60f * density }) {
-            DailyCard(state, reduceMotion, onDaily, compact = sideways)
+        if (!state.loaded) {
+            // Hold the card's place until today's data is in, so it never flashes "0 new colors".
+            Spacer(Modifier.fillMaxWidth().height(if (sideways) 300.dp else 360.dp))
+        } else {
+            val a = rememberPop(60, reduceMotion, damping = 0.7f)
+            Box(Modifier.graphicsLayer { alpha = a.value; translationY = (1 - a.value) * 60f * density }) {
+                DailyCard(state, reduceMotion, onDaily, compact = sideways)
+            }
         }
     }
     val more: @Composable ColumnScope.() -> Unit = {
-        Text("MORE WAYS TO PLAY", style = MaterialTheme.typography.labelMedium, color = ink.copy(alpha = 0.55f))
+        Text("MORE WAYS TO PLAY", style = MaterialTheme.typography.labelMedium, color = ink.copy(alpha = 0.7f))
         Spacer(Modifier.height(10.dp))
         ModesGrid(state, reduceMotion, onEndless, onRush, onZen, onQuiz)
         Spacer(Modifier.height(18.dp))
         Text(
             "A fresh Daily ${DailyTargets.COUNT} arrives every midnight.",
             style = MaterialTheme.typography.bodySmall,
-            color = ink.copy(alpha = 0.55f),
+            color = ink.copy(alpha = 0.7f),
             modifier = Modifier.align(Alignment.CenterHorizontally),
         )
         Spacer(Modifier.height(12.dp))
@@ -226,7 +234,7 @@ private fun DailyCard(state: HomeUiState, reduceMotion: Boolean, onPlay: () -> U
     val gap = if (compact) 8.dp else 14.dp
     val context = LocalContext.current
     val bg = state.todayColor.toColor()
-    val content = if (ColorScience.prefersDarkContent(state.todayColor)) DripColors.Ink else Color.White
+    val content = if (ColorScience.prefersDarkContent(state.todayColor)) DripColors.OnColorDark else Color.White
     val date = state.today.format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.getDefault()))
     val record = state.record
     val progress = state.inProgress
@@ -251,7 +259,7 @@ private fun DailyCard(state: HomeUiState, reduceMotion: Boolean, onPlay: () -> U
             }
             .padding(if (compact) 18.dp else 22.dp),
     ) {
-        Text("DAILY ${state.todayTargets.size.takeIf { it > 0 } ?: DailyTargets.COUNT}", style = MaterialTheme.typography.labelMedium, color = content.copy(alpha = 0.75f))
+        Text("DAILY ${state.todayTargets.size.takeIf { it > 0 } ?: DailyTargets.COUNT}", style = MaterialTheme.typography.labelMedium, color = content)
         Text(date, style = MaterialTheme.typography.titleMedium, color = content)
         Spacer(Modifier.height(gap))
 
@@ -267,7 +275,7 @@ private fun DailyCard(state: HomeUiState, reduceMotion: Boolean, onPlay: () -> U
                     Text(
                         " /${state.dailyMax}" + if (record.assisted) " · assist" else "",
                         style = MaterialTheme.typography.titleSmall,
-                        color = content.copy(alpha = 0.7f),
+                        color = content,
                         modifier = Modifier.padding(bottom = 12.dp),
                     )
                 }
@@ -281,12 +289,12 @@ private fun DailyCard(state: HomeUiState, reduceMotion: Boolean, onPlay: () -> U
                 Text(
                     "Done today · ${record.attempts} ${if (record.attempts == 1) "attempt" else "attempts"}",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = content.copy(alpha = 0.8f),
+                    color = content,
                 )
             }
             progress != null -> {
                 Text("Color ${progress.index + 1} of ${progress.targets.size}", style = MaterialTheme.typography.headlineLarge, color = content)
-                Text("Your run is saved. Pick up where you left off.", style = MaterialTheme.typography.bodyMedium, color = content.copy(alpha = 0.8f))
+                Text("Your run is saved. Pick up where you left off.", style = MaterialTheme.typography.bodyMedium, color = content)
             }
             else -> {
                 Text("${state.todayTargets.size} new colors", style = MaterialTheme.typography.headlineLarge, color = content)
@@ -298,7 +306,7 @@ private fun DailyCard(state: HomeUiState, reduceMotion: Boolean, onPlay: () -> U
                         else -> sets.dropLast(1).joinToString(", ") + " & " + sets.last()
                     },
                     style = MaterialTheme.typography.bodyMedium,
-                    color = content.copy(alpha = 0.8f),
+                    color = content,
                 )
             }
         }
@@ -320,7 +328,7 @@ private fun DailyCard(state: HomeUiState, reduceMotion: Boolean, onPlay: () -> U
                 Text(
                     if (state.streak.current == 0) "Finish today's Daily to start one" else StreakTitles.title(state.streak.current),
                     style = MaterialTheme.typography.bodySmall,
-                    color = content.copy(alpha = 0.75f),
+                    color = content,
                 )
             }
         }
@@ -365,7 +373,7 @@ private fun ModesGrid(
     val paper = MaterialTheme.colorScheme.background
     val game = state.endlessGame
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             ModeTile(
                 title = "Endless",
                 subtitle = when {
@@ -397,7 +405,7 @@ private fun ModesGrid(
                 Text("60s", fontFamily = Fredoka, fontWeight = FontWeight.Bold, fontSize = 22.sp, color = DripColors.Ink)
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             ModeTile(
                 title = "Zen",
                 subtitle = "No score. Just paint.",
@@ -445,6 +453,7 @@ private fun ModeTile(
     val pop = rememberPop(delay, reduceMotion, damping = 0.55f)
     Column(
         modifier
+            .fillMaxHeight()
             .heightIn(min = 118.dp)
             .graphicsLayer {
                 val s = pop.value * (1f - 0.05f * squish)
@@ -456,11 +465,11 @@ private fun ModeTile(
             .background(bg)
             .clickable(interaction, indication = null, role = Role.Button, onClick = onClick)
             .padding(16.dp)
-            .semantics(mergeDescendants = true) { contentDescription = "$title. $subtitle" },
+            .clearAndSetSemantics { contentDescription = "$title. $subtitle" },
     ) {
         badge()
         Spacer(Modifier.height(16.dp))
         Text(title, style = MaterialTheme.typography.headlineSmall, color = fg)
-        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = fg.copy(alpha = 0.75f), maxLines = 2)
+        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = fg, maxLines = 2)
     }
 }

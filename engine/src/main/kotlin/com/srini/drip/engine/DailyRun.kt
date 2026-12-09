@@ -15,7 +15,7 @@ data class DailyTargetResult(
     val assisted: Boolean,
 ) {
     val recipeDrops: Int get() = target.recipe.totalDrops
-    val bonus: Boolean get() = dropsUsed in 1..recipeDrops
+    val bonus: Boolean get() = Scoring.earnsThriftyBonus(match, dropsUsed, recipeDrops)
     val score: Double get() = Scoring.dailyTargetScore(match, dropsUsed, recipeDrops)
 }
 

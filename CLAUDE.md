@@ -61,7 +61,8 @@ Test the reminder: `cmd alarm set-time` to 18:01, then `cmd jobscheduler run -f 
 - Targets: recipe 2–10 drops, ≥2 colors, ≤2 black, GCD-reduced; reject muddy (chroma<15, L<20, L>96) and ΔE<15 vs previous.
 - Daily (from 2026-12-09): seed yyyyMMdd, 5 targets; #1 Classic, then the 4 other daily sets shuffled
   (SeededRandom(seed*31+17)); maxDrops min(10, 4+i). Before that date: legacy 8 classic targets (pinned by test).
-  Target score = match + 10 if 1 ≤ drops ≤ recipe drops; max = colors × 110 (550). Unlimited attempts,
+  Target score = match + 10 thrifty bonus if 1 ≤ drops ≤ recipe drops AND match ≥ 50 (`Scoring.earnsThriftyBonus`);
+  max = colors × 110 (550). Unlimited attempts,
   best counts. Attempt is counted on the first Done of a run. Calendar swatch = best-matching mix of the best run.
 - Endless: need 80%+1/round (max 96). 3 lives. Pass → +round(match), next round. Miss → −1 life, new color, same round.
   Target i uses RNG seed*1_000_003 + i*7_919. maxDrops = min(10, 4+(round−1)/2). Palette picked from unlocked sets
@@ -86,6 +87,16 @@ Test the reminder: `cmd alarm set-time` to 18:01, then `cmd jobscheduler run -f 
 - Slosh is deliberately subtle (0.45 × gravity slope). Reduce-motion (animator scale 0) disables fall/swirl/slosh/burst.
 - Release: R8 + resource shrink; signing from `keystore.properties` (gitignored) made by `make-upload-key.ps1`;
   key lives in %USERPROFILE%\DripKeys (outside OneDrive). Play App Signing expected.
+- Accessibility rules (audited 2026-12-09, keep them): menu text never below alpha 0.7 (4.5:1 on Paper/PaperDeep/Ink);
+  text on target/paint colors is solid `contentColorOn()` = white or `DripColors.OnColorDark` (pure black: worst
+  mid-tone still 4.58:1; `prefersDarkContent` compares against black). A group with its own spoken label uses
+  `clearAndSetSemantics` (after `clickable`, which keeps the action) so children aren't read twice; decorative
+  badges next to text (StreakBadge) are cleared. Tap targets ≥ 48dp (calendar cell = whole cell). `GameTopBar` title
+  takes weight(1f) so the clock/score never wrap at 200% text. Home hides the Daily card until `state.loaded`.
+- Launcher icon = "Dot" mascot on an indigo→violet gradient: `store/art/make_icon.py` writes the three
+  `res/drawable/ic_launcher_*.xml` layers; `StoreArt.java` renders the Play icon/feature graphic FROM those XMLs
+  (only absolute M L C Q Z path commands). `--preview <png>` shows circle/squircle/themed masks.
+- Play build share text ends with the Play Store link (`BuildConfig.SHARE_URL`; empty in beta).
 
 ## Status
 - [x] M1 engine + tests + debug mixer · [x] M2 Endless visuals/animations · [x] M3 Daily, Room, resume
@@ -98,9 +109,12 @@ Test the reminder: `cmd alarm set-time` to 18:01, then `cmd jobscheduler run -f 
 - [x] Phone landscape for the new screens: Home, Quiz and FinalScoreCard go two-column when
   heightSizeClass == Compact (`MenuScaffold(maxWidth)`, `DripCard(maxWidth)`). Zen result card never auto-advances.
 
+- [x] Play prep (2026-12-09): a11y/UX audit + fixes, new icon + feature graphic, 7 screenshots in `store/screenshots/`
+  (1080×2160, demo-mode status bar), `store/PLAY-LAUNCH.md` owner guide, `docs/` Pages site with privacy policy.
+
 ## Next steps / ideas
-Later: make-upload-key.ps1 + build-release.ps1, create the Play Console app, run a closed test (12 testers,
-14 days for new personal accounts). Possible later: more languages (strings are inline English in Compose), widgets,
+Owner: turn on GitHub Pages (main, /docs), make-upload-key.ps1 + build-release.ps1, create the Play Console app per
+`store/PLAY-LAUNCH.md`, closed test (12 testers, 14 days for new personal accounts). Possible later: more languages (strings are inline English in Compose), widgets,
 a monthly "palette" share image, Baseline Profile module for faster cold start.
 
 ## Known issues

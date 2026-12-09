@@ -130,7 +130,7 @@ fun GameStage(
     val reduceMotion = rememberReduceMotion()
 
     val darkContent = ColorScience.prefersDarkContent(target.color)
-    val content by animateColorAsState(if (darkContent) DripColors.Ink else Color.White, tween(400), label = "content")
+    val content by animateColorAsState(if (darkContent) DripColors.OnColorDark else Color.White, tween(400), label = "content")
 
     // Each new color splashes in from the glass as a wobbly paint circle.
     val newColor = target.color.toColor()
@@ -410,8 +410,8 @@ fun GameTopBar(
     ) {
         RoundIconButton(DripIcons.Back, "Back to home", content, onBack, size = 48.dp, outlined = false)
         Spacer(Modifier.width(6.dp))
-        Column(Modifier.semantics(mergeDescendants = true) { heading() }) { title() }
-        Spacer(Modifier.weight(1f))
+        Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) { title() }
+        Spacer(Modifier.width(8.dp))
         Column(horizontalAlignment = Alignment.End) { trailing() }
     }
 }

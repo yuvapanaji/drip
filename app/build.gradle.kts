@@ -61,6 +61,8 @@ android {
             dimension = "channel"
             signingConfig = signingConfigs.findByName("upload")
             buildConfigField("String", "UPDATE_BASE_URL", "\"\"")
+            // Shared results end with the store link so friends can find the game.
+            buildConfigField("String", "SHARE_URL", "\"https://play.google.com/store/apps/details?id=com.srini.drip\"")
             resValue("string", "app_name", "Drip")
         }
         // "Drip Beta" for your own phones: installs next to the Play version and updates itself from
@@ -72,6 +74,7 @@ android {
             versionNameSuffix = "-beta.$betaVersionCode"
             signingConfig = signingConfigs.findByName("ota")
             buildConfigField("String", "UPDATE_BASE_URL", "\"$updateBaseUrl\"")
+            buildConfigField("String", "SHARE_URL", "\"\"")
             resValue("string", "app_name", "Drip Beta")
         }
     }

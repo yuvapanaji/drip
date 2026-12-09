@@ -106,7 +106,7 @@ fun EndlessScreen(
                     Text(
                         "Round ${result?.round ?: game.round} · aim for ${(result?.required ?: game.requiredMatch).toInt()}%",
                         style = MaterialTheme.typography.bodySmall,
-                        color = content.copy(alpha = 0.75f),
+                        color = content,
                     )
                 },
                 trailing = {

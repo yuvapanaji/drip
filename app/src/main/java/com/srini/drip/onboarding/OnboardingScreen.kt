@@ -79,7 +79,7 @@ fun OnboardingScreen(onFinish: () -> Unit) {
     val bgRgb = PaintMixer.mix(PAGES[i].bg).lerp(PaintMixer.mix(PAGES[j].bg), (pos - i).toDouble().coerceIn(0.0, 1.0))
     val bg = bgRgb.toColor()
     val dark = ColorScience.prefersDarkContent(bgRgb)
-    val content = if (dark) DripColors.Ink else Color.White
+    val content = if (dark) DripColors.OnColorDark else Color.White
     SystemBarsAppearance(darkIcons = dark)
 
     Box(Modifier.fillMaxSize().background(bg).windowInsetsPadding(WindowInsets.safeDrawing)) {
@@ -127,7 +127,7 @@ fun OnboardingScreen(onFinish: () -> Unit) {
                             modifier = Modifier.semantics { heading() },
                         )
                         Spacer(Modifier.height(10.dp))
-                        Text(PAGES[page].body, style = MaterialTheme.typography.bodyLarge, color = content.copy(alpha = 0.85f), textAlign = TextAlign.Center)
+                        Text(PAGES[page].body, style = MaterialTheme.typography.bodyLarge, color = content, textAlign = TextAlign.Center)
                         Spacer(Modifier.height(24.dp))
                     }
                 }

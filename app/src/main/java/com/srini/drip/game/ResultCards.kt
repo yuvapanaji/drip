@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -202,7 +203,7 @@ fun ResultCard(
             Spacer(Modifier.height(14.dp))
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.semantics(mergeDescendants = true) {
+                modifier = Modifier.clearAndSetSemantics {
                     contentDescription = String.format(Locale.getDefault(), "Your mix next to the target: %.1f percent match", match)
                 },
             ) {
@@ -275,7 +276,7 @@ private fun Swatch(color: Color, label: String, ink: Color, modifier: Modifier =
                 .border(2.dp, ink.copy(alpha = 0.12f), CircleShape),
         )
         Spacer(Modifier.height(4.dp))
-        Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, color = ink.copy(alpha = 0.6f))
+        Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, color = ink.copy(alpha = 0.7f))
     }
 }
 
@@ -299,10 +300,10 @@ private fun RecipeReveal(drops: List<Pigment>, used: Int, thrifty: Boolean, ink:
         .joinToString(", ") { p -> "${drops.count { it == p }} ${pigmentName(p).lowercase()}" }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = "Secret recipe: $counts" },
+        modifier = Modifier.clearAndSetSemantics { contentDescription = "Secret recipe: $counts" },
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("RECIPE", style = MaterialTheme.typography.labelSmall, color = ink.copy(alpha = 0.55f))
+            Text("RECIPE", style = MaterialTheme.typography.labelSmall, color = ink.copy(alpha = 0.7f))
             Spacer(Modifier.width(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 drops.forEachIndexed { i, p ->
@@ -322,12 +323,12 @@ private fun RecipeReveal(drops: List<Pigment>, used: Int, thrifty: Boolean, ink:
         val diff = used - drops.size
         Text(
             when {
-                thrifty && diff < 0 -> "Only $used drops: thriftier than the recipe!"
+                thrifty && diff < 0 -> "Only $used ${if (used == 1) "drop" else "drops"}: thriftier than the recipe!"
                 thrifty && diff == 0 -> "$used drops, same as the recipe"
-                else -> "You used $used · recipe used ${drops.size}"
+                else -> "You used $used · the recipe used ${drops.size}"
             },
             style = MaterialTheme.typography.bodySmall,
-            color = ink.copy(alpha = 0.55f),
+            color = ink.copy(alpha = 0.7f),
         )
     }
 }
@@ -346,7 +347,7 @@ fun PaletteBanner(palette: Palette, ink: Color, reduceMotion: Boolean) {
             .semantics(mergeDescendants = true) { },
     ) {
         Column {
-            Text("NEW PAINTS NEXT", style = MaterialTheme.typography.labelSmall, color = ink.copy(alpha = 0.6f))
+            Text("NEW PAINTS NEXT", style = MaterialTheme.typography.labelSmall, color = ink.copy(alpha = 0.7f))
             Text(palette.displayName, style = MaterialTheme.typography.titleMedium, color = ink)
         }
         Spacer(Modifier.width(12.dp))
@@ -427,7 +428,7 @@ fun FinalScoreCard(
             DripBuddy(buddyColor, if (isNewBest) BuddyMood.ECSTATIC else BuddyMood.HAPPY, if (sideways) 56.dp else 72.dp, reduceMotion = reduceMotion)
             Text(title, style = MaterialTheme.typography.headlineLarge, color = ink, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
             Spacer(Modifier.height(2.dp))
-            Text(scoreLabel.uppercase(), style = MaterialTheme.typography.labelMedium, color = ink.copy(alpha = 0.55f))
+            Text(scoreLabel.uppercase(), style = MaterialTheme.typography.labelMedium, color = ink.copy(alpha = 0.7f))
             Text(
                 fmt.format(shownScore.toInt()),
                 style = MaterialTheme.typography.displayLarge,

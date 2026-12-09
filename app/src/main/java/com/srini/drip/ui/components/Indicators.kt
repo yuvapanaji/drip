@@ -34,6 +34,9 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.TextStyle as UiTextStyle
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -76,7 +79,7 @@ fun MatchDrops(
 ) {
     val vanished = items.count { it.second >= 95.0 }
     Row(
-        modifier.semantics(mergeDescendants = true) {
+        modifier.clearAndSetSemantics {
             contentDescription = "${items.size} colors: " + items.joinToString(", ") { "${it.second.roundToInt()}%" } +
                 if (vanished > 0) ". $vanished vanished" else ""
         },
@@ -130,7 +133,7 @@ data class WeekDay(val date: LocalDate, val swatch: Color?, val isToday: Boolean
 @Composable
 fun WeekStrip(days: List<WeekDay>, ink: Color, modifier: Modifier = Modifier, reduceMotion: Boolean = false) {
     Row(
-        modifier.semantics(mergeDescendants = true) {
+        modifier.clearAndSetSemantics {
             contentDescription = "This week: ${days.count { it.swatch != null }} of ${days.size} days played"
         },
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -190,13 +193,13 @@ fun StreakBadge(days: Int, modifier: Modifier = Modifier, size: Dp = 40.dp, redu
                 rotationZ = f * 4f
                 scaleY = 1f + f * 0.04f
             }
-            .semantics { contentDescription = "$days-day streak" },
+            .clearAndSetSemantics { }, // decorative: the text beside it always says the streak
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.matchParentSize()) {
             val path = dropPath(this.size.width, this.size.height)
-            val colors = if (days > 0) listOf(Color(0xFFFFD34D), Color(0xFFFF8A3D), Color(0xFFFF4D6D)) else
-                listOf(Color(0xFFCFCAC0), Color(0xFFA9A398), Color(0xFF8E887E))
+            val colors = if (days > 0) listOf(Color(0xFFFFB020), Color(0xFFE8533A), Color(0xFFC81E5B)) else
+                listOf(Color(0xFFB9B3A8), Color(0xFF8A8479), Color(0xFF6B665D))
             drawPath(path, Brush.verticalGradient(colors, startY = 0f, endY = this.size.height))
             drawPath(path, Color.Black.copy(alpha = 0.12f), style = Stroke(width = 1.dp.toPx()))
             drawCircle(Color.White.copy(alpha = 0.5f), radius = this.size.width * 0.07f, center = Offset(this.size.width * 0.36f, this.size.height * 0.55f))
@@ -206,6 +209,7 @@ fun StreakBadge(days: Int, modifier: Modifier = Modifier, size: Dp = 40.dp, redu
             color = Color.White,
             fontWeight = FontWeight.ExtraBold,
             fontSize = (size.value * grow * 0.36f).sp,
+            style = UiTextStyle(shadow = Shadow(Color.Black.copy(alpha = 0.35f), Offset(0f, 2f), 4f)),
             modifier = Modifier.padding(top = size * grow * 0.18f),
         )
     }

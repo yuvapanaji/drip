@@ -47,8 +47,8 @@ Pour slowly. Make it vanish.
 ## Graphics checklist
 - App icon 512×512: `store/art/icon-512.png`
 - Feature graphic 1024×500: `store/art/feature-graphic.png`
-- Phone screenshots (2–8, at least 1080 px tall): take them on your phone (Power + Volume down) of
-  Home, a mix in progress, the "Vanished!" card, the run summary, and the History calendar.
+- Phone screenshots: `store/screenshots/01_home.png` … `07_rush.png` (1080×2160, upload in this order).
+  Re-take them after big UI changes (see `store/PLAY-LAUNCH.md`, "Re-making the art").
 
 ## Content rating questionnaire (IARC)
 Answer "No" to violence, fear, sexuality, gambling, drugs, bad language, user interaction, sharing location,
@@ -67,20 +67,16 @@ requirements; the app is suitable, but Families review takes longer.
 - Data deletion: players can erase everything in Settings → Reset all data, or by uninstalling.
 
 ## Privacy policy
-Play requires a privacy policy link. Host `store/privacy-policy.md` (for example as a free GitHub Pages or
-Google Sites page) and paste its URL into App content → Privacy policy.
+Play requires a privacy policy link. The web version is `docs/privacy.html`. With GitHub Pages turned on for the
+repo (Settings → Pages → Branch `main`, folder `/docs`), its link is
+**https://yuvapanaji.github.io/drip/privacy.html**. Paste that into App content → Privacy policy.
+Keep `store/privacy-policy.md` and `docs/privacy.html` saying the same thing.
 
 ## Ads
 Contains ads: **No**.
 
-## Release steps (first time)
-1. Run `make-upload-key.ps1` once, then `build-release.ps1`.
-2. Play Console → Create app → fill in the listing above.
-3. Testing → Internal testing → Create release → upload `release/drip-1.0.0.aab`
-   (let Google manage the app signing key when asked: "Play App Signing").
-4. New personal developer accounts must run a closed test with at least 12 testers for 14 days
-   before they can publish to Production. Plan for this.
-5. Promote to Production when ready.
+## Release steps
+Follow `store/PLAY-LAUNCH.md`: it walks through every Play Console screen in order.
 
 ## Updating later
 Raise `versionCode` (1 → 2 → 3…) and `versionName` in `app/build.gradle.kts` for every upload.
