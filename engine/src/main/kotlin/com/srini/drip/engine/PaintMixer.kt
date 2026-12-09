@@ -42,19 +42,34 @@ object PaintMixer {
         return Rgb(channel { it.r }, channel { it.g }, channel { it.b })
     }
 
-    /** The color of a glass containing [recipe]. An empty glass reads as white. */
+    /**
+     * The color of a glass containing [recipe]. An empty glass reads as white.
+     * Each paint adds its own red/yellow/blue/white/black parts (see [Pigment]); for the classic paints this is
+     * exactly "count the drops of each color".
+     */
     fun mix(recipe: Recipe): Rgb {
         val total = recipe.totalDrops
         if (total == 0) return Rgb.WHITE
 
-        val r = recipe.red.toDouble()
-        val y = recipe.yellow.toDouble()
-        val b = recipe.blue.toDouble()
+        var r = 0.0
+        var y = 0.0
+        var b = 0.0
+        var w = 0.0
+        var k = 0.0
+        for (p in Pigment.entries) {
+            val n = recipe.count(p)
+            if (n == 0) continue
+            r += n * p.r
+            y += n * p.y
+            b += n * p.b
+            w += n * p.w
+            k += n * p.k
+        }
         val largest = max(r, max(y, b))
         val base = if (largest == 0.0) Rgb.WHITE else rybToRgb(r / largest, y / largest, b / largest)
 
-        val whiteShare = recipe.white.toDouble() / total
-        val blackShare = recipe.black.toDouble() / total
+        val whiteShare = w / total
+        val blackShare = k / total
         return base.lerp(Rgb.WHITE, whiteShare).lerp(Rgb.BLACK, blackShare)
     }
 

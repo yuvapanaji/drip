@@ -9,7 +9,6 @@ import com.srini.drip.engine.PaintMixer
 import com.srini.drip.engine.Pigment
 import com.srini.drip.engine.Rgb
 import com.srini.drip.engine.Target
-import com.srini.drip.engine.TargetGenerator
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -39,7 +38,7 @@ class DebugMixViewModel : ViewModel() {
     private var dailyIndex = 0
 
     private val endlessSeed = System.currentTimeMillis()
-    private val endlessGen = TargetGenerator(endlessSeed)
+    private var previousEndless: Lab? = null
     private var endlessRound = 0
 
     private val _state = MutableStateFlow(
@@ -62,9 +61,10 @@ class DebugMixViewModel : ViewModel() {
 
     fun nextEndless() {
         endlessRound++
-        val target = endlessGen.next(EndlessTargets.rulesFor(endlessRound))
+        val target = EndlessTargets.target(endlessSeed, endlessRound - 1, endlessRound, previousEndless)
+        previousEndless = target.lab
         _state.update {
-            it.copy(drops = emptyList(), target = target, targetLabel = "Endless · round $endlessRound", showRecipe = false)
+            it.copy(drops = emptyList(), target = target, targetLabel = "Endless · round $endlessRound · ${target.palette.displayName}", showRecipe = false)
         }
     }
 

@@ -24,6 +24,8 @@ data class Settings(
     val assist: Boolean = false,
     val theme: ThemeMode = ThemeMode.SYSTEM,
     val onboardingDone: Boolean = false,
+    /** Daily reminder notification (off until the player turns it on). */
+    val reminders: Boolean = false,
 )
 
 class SettingsStore(private val context: Context) {
@@ -35,6 +37,7 @@ class SettingsStore(private val context: Context) {
         val ASSIST = booleanPreferencesKey("assist")
         val THEME = stringPreferencesKey("theme")
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
+        val REMINDERS = booleanPreferencesKey("reminders")
     }
 
     val settings: Flow<Settings> = context.settingsDataStore.data
@@ -47,6 +50,7 @@ class SettingsStore(private val context: Context) {
                 assist = p[Keys.ASSIST] ?: false,
                 theme = p[Keys.THEME]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
                 onboardingDone = p[Keys.ONBOARDING_DONE] ?: false,
+                reminders = p[Keys.REMINDERS] ?: false,
             )
         }
 
@@ -55,5 +59,6 @@ class SettingsStore(private val context: Context) {
     suspend fun setSlosh(on: Boolean) = context.settingsDataStore.edit { it[Keys.SLOSH] = on }
     suspend fun setAssist(on: Boolean) = context.settingsDataStore.edit { it[Keys.ASSIST] = on }
     suspend fun setTheme(mode: ThemeMode) = context.settingsDataStore.edit { it[Keys.THEME] = mode.name }
+    suspend fun setReminders(on: Boolean) = context.settingsDataStore.edit { it[Keys.REMINDERS] = on }
     suspend fun setOnboardingDone(done: Boolean) = context.settingsDataStore.edit { it[Keys.ONBOARDING_DONE] = done }
 }

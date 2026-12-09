@@ -27,14 +27,17 @@ import com.srini.drip.daily.DailyScreen
 import com.srini.drip.debug.DebugMixScreen
 import com.srini.drip.game.EndlessScreen
 import com.srini.drip.history.HistoryScreen
+import com.srini.drip.modes.QuizScreen
+import com.srini.drip.modes.RushScreen
+import com.srini.drip.modes.ZenScreen
 import com.srini.drip.home.HomeScreen
 import com.srini.drip.onboarding.OnboardingScreen
 import com.srini.drip.settings.SettingsScreen
 import kotlinx.coroutines.launch
 
-enum class Screen { Onboarding, Home, Daily, Endless, History, Settings, Debug }
+enum class Screen { Onboarding, Home, Daily, Endless, Rush, Zen, Quiz, History, Settings, Debug }
 
-private val GAMES = setOf(Screen.Daily, Screen.Endless)
+private val GAMES = setOf(Screen.Daily, Screen.Endless, Screen.Rush, Screen.Zen, Screen.Quiz)
 
 /**
  * A tiny back stack (no extra library): a list of screens kept across rotation and process death.
@@ -91,12 +94,18 @@ fun DripNav(startWithOnboarding: Boolean) {
             Screen.Home -> HomeScreen(
                 onDaily = { push(Screen.Daily) },
                 onEndless = { push(Screen.Endless) },
+                onRush = { push(Screen.Rush) },
+                onZen = { push(Screen.Zen) },
+                onQuiz = { push(Screen.Quiz) },
                 onHistory = { push(Screen.History) },
                 onSettings = { push(Screen.Settings) },
                 onDebug = if (BuildConfig.DEBUG) ({ push(Screen.Debug) }) else null,
             )
             Screen.Daily -> DailyScreen(onHome = ::pop)
             Screen.Endless -> EndlessScreen(onHome = ::pop)
+            Screen.Rush -> RushScreen(onHome = ::pop)
+            Screen.Zen -> ZenScreen(onHome = ::pop)
+            Screen.Quiz -> QuizScreen(onHome = ::pop)
             Screen.History -> HistoryScreen(onBack = ::pop)
             Screen.Settings -> SettingsScreen(onBack = ::pop, onReplayIntro = { push(Screen.Onboarding) })
             Screen.Debug -> DebugMixScreen()

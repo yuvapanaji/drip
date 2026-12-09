@@ -61,10 +61,4 @@ fun contentColorOn(background: Rgb): Color =
 /** The color a single drop of [pigment] shows on its button (exactly the paint's pure color). */
 fun pigmentColor(pigment: Pigment): Color = PaintMixer.mix(Recipe().plus(pigment)).toColor()
 
-fun pigmentName(pigment: Pigment): String = when (pigment) {
-    Pigment.RED -> "Red"
-    Pigment.YELLOW -> "Yellow"
-    Pigment.BLUE -> "Blue"
-    Pigment.WHITE -> "White"
-    Pigment.BLACK -> "Black"
-}
+fun pigmentName(pigment: Pigment): String = pigment.displayName

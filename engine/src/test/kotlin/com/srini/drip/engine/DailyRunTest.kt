@@ -12,7 +12,7 @@ class DailyRunTest {
 
     @Test fun perfectRunScores880() {
         var run = DailyRun.start(day, attempt = 1)
-        assertEquals(8, run.targets.size)
+        assertEquals(8, run.targets.size) // 2026-12-08 still uses the old 8-color rules
         repeat(8) {
             val (result, next) = run.submit(run.currentTarget.recipe.toDrops(), assisted = false)
             assertEquals(100.0, result.match, 0.0)
@@ -21,7 +21,8 @@ class DailyRunTest {
             run = next
         }
         assertTrue(run.isComplete)
-        assertEquals(Scoring.MAX_DAILY_SCORE, run.displayScore)
+        assertEquals(880, run.displayScore)
+        assertEquals(880, run.maxScore)
         assertFalse(run.assisted)
     }
 
@@ -35,10 +36,25 @@ class DailyRunTest {
         assertTrue(result.assisted)
     }
 
-    @Test fun shareTextFormat() {
-        val text = ShareText.daily(day, 842, listOf(96.0, 95.0, 90.0, 99.0, 75.0, 97.0, 98.0, 100.0), assisted = false)
-        assertEquals("Drip 08 Dec 2026 · 842 · 🟩🟩🟨🟩🟧🟩🟩🟩", text)
-        assertTrue(ShareText.daily(day, 10, listOf(10.0), assisted = true).endsWith("🟥 · assist mode"))
+    @Test fun newDailyIsFiveColorsWithPaintSets() {
+        var run = DailyRun.start(DailyTargets.NEW_RULES_FROM, 1)
+        assertEquals(5, run.targets.size)
+        assertEquals(550, run.maxScore)
+        repeat(5) { run = run.submit(run.currentTarget.recipe.toDrops(), assisted = false).second }
+        assertEquals(550, run.displayScore)
+    }
+
+    @Test fun shareTextUsesColorsNotSquares() {
+        val targets = DailyTargets.forDate(DailyTargets.NEW_RULES_FROM)
+        val text = ShareText.daily(DailyTargets.NEW_RULES_FROM, 512, 550, targets, listOf(99.0, 90.0, 60.0, 96.0, 97.0), false, streak = 4)
+        val lines = text.lines()
+        assertEquals("Drip · 09 Dec 2026", lines[0])
+        assertEquals(3, lines.size)
+        assertEquals("512/550 · 4-day streak", lines[2])
+        assertEquals(3, Regex("\u2728").findAll(lines[1]).count()) // three vanished
+        assertEquals(1, Regex("\uD83D\uDCA7").findAll(lines[1]).count()) // one close
+        assertTrue("no grading squares", listOf("\uD83D\uDFE9", "\uD83D\uDFE8", "\uD83D\uDFE5").none { lines[1].contains(it) })
+        assertTrue(ShareText.daily(day, 10, 880, emptyList(), listOf(10.0), assisted = true).endsWith("10/880 · assist mode"))
     }
 
     @Test fun dailySaveRoundTrips() {

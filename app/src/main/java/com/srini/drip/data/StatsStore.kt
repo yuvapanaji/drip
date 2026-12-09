@@ -21,6 +21,9 @@ class StatsStore(private val context: Context) {
     private object Keys {
         val ENDLESS_BEST = intPreferencesKey("endless_best")
         val TOTAL_DROPS = longPreferencesKey("total_drops")
+        val RUSH_BEST = intPreferencesKey("rush_best")
+        val QUIZ_BEST = intPreferencesKey("quiz_best")
+        val ZEN_MIXED = intPreferencesKey("zen_mixed")
     }
 
     private val data: Flow<Preferences> = context.statsDataStore.data.catch { e ->
@@ -29,6 +32,35 @@ class StatsStore(private val context: Context) {
 
     val endlessBest: Flow<Int> = data.map { it[Keys.ENDLESS_BEST] ?: 0 }
     val totalDrops: Flow<Long> = data.map { it[Keys.TOTAL_DROPS] ?: 0L }
+    val rushBest: Flow<Int> = data.map { it[Keys.RUSH_BEST] ?: 0 }
+    val quizBest: Flow<Int> = data.map { it[Keys.QUIZ_BEST] ?: 0 }
+    val zenMixed: Flow<Int> = data.map { it[Keys.ZEN_MIXED] ?: 0 }
+
+    /** Saves a Rush score; returns true if it beat the old best. */
+    suspend fun recordRush(score: Int, dropsUsed: Int): Boolean {
+        var best = false
+        context.statsDataStore.edit { p ->
+            if (score > (p[Keys.RUSH_BEST] ?: 0)) { p[Keys.RUSH_BEST] = score; best = true }
+            p[Keys.TOTAL_DROPS] = (p[Keys.TOTAL_DROPS] ?: 0L) + dropsUsed
+        }
+        return best
+    }
+
+    /** Saves a Quiz score (correct answers); returns true if it beat the old best. */
+    suspend fun recordQuiz(score: Int): Boolean {
+        var best = false
+        context.statsDataStore.edit { p ->
+            if (score > (p[Keys.QUIZ_BEST] ?: 0)) { p[Keys.QUIZ_BEST] = score; best = true }
+        }
+        return best
+    }
+
+    suspend fun recordZen(dropsUsed: Int) {
+        context.statsDataStore.edit { p ->
+            p[Keys.ZEN_MIXED] = (p[Keys.ZEN_MIXED] ?: 0) + 1
+            p[Keys.TOTAL_DROPS] = (p[Keys.TOTAL_DROPS] ?: 0L) + dropsUsed
+        }
+    }
 
     /** Called after every Endless round, so nothing is lost if the app is closed mid-game. */
     suspend fun recordEndlessRound(scoreSoFar: Int, dropsUsed: Int) {

@@ -47,9 +47,11 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.srini.drip.data.db.DailyRecord
+import com.srini.drip.engine.DailyTargets
 import com.srini.drip.engine.Rgb
 import com.srini.drip.engine.Scoring
 import com.srini.drip.ui.components.DripIcons
+import com.srini.drip.ui.components.MatchDrops
 import com.srini.drip.ui.components.MenuScaffold
 import com.srini.drip.ui.components.RoundIconButton
 import com.srini.drip.ui.theme.contentColorOn
@@ -307,7 +309,13 @@ private fun DayDetail(date: LocalDate, record: DailyRecord?) {
                 color = content,
             )
             if (record?.completed == true) {
-                Text(record.matches.joinToString("") { Scoring.shareSquare(it) }, fontSize = 16.sp)
+                // That day's colors, filled to how well each was matched (no squares).
+                val targets = remember(date) { DailyTargets.forDate(date) }
+                MatchDrops(
+                    items = record.matches.mapIndexed { i, m -> (targets.getOrNull(i)?.color?.toColor() ?: content) to m },
+                    outline = content,
+                    dropSize = 24.dp,
+                )
                 Text(
                     "${record.attempts} ${if (record.attempts == 1) "attempt" else "attempts"}" + if (record.assisted) " · assist mode" else "",
                     style = MaterialTheme.typography.bodySmall,

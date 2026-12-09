@@ -4,6 +4,11 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.lerp
+import com.srini.drip.engine.Palette
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.keyframes
@@ -117,14 +122,43 @@ fun GameStage(
     topBar: @Composable (content: Color) -> Unit,
     card: @Composable (reduceMotion: Boolean) -> Unit,
     extraOverlay: @Composable BoxScope.(content: Color) -> Unit = {},
+    /** Rush: no result card and no vanish pause; the next color arrives straight away. */
+    quickFire: Boolean = false,
 ) {
     val haptics = rememberHaptics().also { it.enabled = feel.haptics }
     sound.enabled = feel.sound
     val reduceMotion = rememberReduceMotion()
 
     val darkContent = ColorScience.prefersDarkContent(target.color)
-    val background by animateColorAsState(target.color.toColor(), tween(if (reduceMotion) 0 else 650), label = "bg")
     val content by animateColorAsState(if (darkContent) DripColors.Ink else Color.White, tween(400), label = "content")
+
+    // Each new color splashes in from the glass as a wobbly paint circle.
+    val newColor = target.color.toColor()
+    val reveal = remember { Animatable(1f) }
+    var fromColor by remember { mutableStateOf(newColor) }
+    var toColor by remember { mutableStateOf(newColor) }
+    LaunchedEffect(newColor) {
+        if (newColor == toColor) return@LaunchedEffect
+        fromColor = lerp(fromColor, toColor, reveal.value)
+        toColor = newColor
+        if (reduceMotion) {
+            fromColor = newColor
+            reveal.snapTo(1f)
+            return@LaunchedEffect
+        }
+        reveal.snapTo(0f)
+        reveal.animateTo(1f, tween(if (quickFire) 450 else 750, easing = FastOutSlowInEasing))
+        fromColor = newColor
+    }
+    val background = toColor
+
+    // A little "New paints!" moment whenever the paint set changes.
+    var paletteIntro by remember { mutableStateOf<Palette?>(null) }
+    LaunchedEffect(target.palette) {
+        paletteIntro = target.palette
+        delay(2200)
+        paletteIntro = null
+    }
     SystemBarsAppearance(darkIcons = darkContent)
 
     var cardVisible by remember { mutableStateOf(false) }
@@ -134,9 +168,9 @@ fun GameStage(
 
     LaunchedEffect(outcome?.key) {
         val o = outcome
-        if (o == null) {
+        if (o == null || quickFire) {
             cardVisible = false
-            return@LaunchedEffect
+            if (o == null) return@LaunchedEffect
         }
         when {
             o.match >= GREAT_MATCH -> { haptics.success(); sound.great() }
@@ -147,15 +181,41 @@ fun GameStage(
             burstCount = if (o.match >= GREAT_MATCH) 40 else 16
             burst++
         }
+        if (quickFire) return@LaunchedEffect
         // Let the player see their glass against the target for a beat before the card arrives.
-        delay(if (reduceMotion) 0 else if (o.match >= GREAT_MATCH) 1000 else 550)
+        delay(if (reduceMotion) 0 else if (o.match >= GREAT_MATCH) 750 else 350)
         cardVisible = true
     }
 
     // The glass outline fades away on a great match: the mix "disappears" into the background.
-    val vanish by animateFloatAsState(if (great) 1f else 0f, tween(if (reduceMotion) 0 else 800), label = "vanish")
+    val vanish by animateFloatAsState(if (great && !quickFire) 1f else 0f, tween(if (reduceMotion) 0 else 700), label = "vanish")
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(background)) {
+    BoxWithConstraints(
+        Modifier
+            .fillMaxSize()
+            .drawBehind {
+                drawRect(fromColor)
+                val p = reveal.value
+                if (p >= 0.999f) {
+                    drawRect(toColor)
+                } else {
+                    val c = Offset(size.width / 2f, size.height * 0.42f)
+                    val maxR = kotlin.math.hypot(size.width, size.height)
+                    val r = maxR * p
+                    val splat = Path()
+                    val steps = 48
+                    for (i in 0..steps) {
+                        val a = i.toFloat() / steps * 2f * kotlin.math.PI.toFloat()
+                        val rr = r * (1f + 0.06f * kotlin.math.sin(5f * a + p * 6f) + 0.03f * kotlin.math.sin(9f * a))
+                        val x = c.x + rr * kotlin.math.cos(a)
+                        val y = c.y + rr * kotlin.math.sin(a)
+                        if (i == 0) splat.moveTo(x, y) else splat.lineTo(x, y)
+                    }
+                    splat.close()
+                    drawPath(splat, toColor)
+                }
+            },
+    ) {
         val sideBySide = useSideBySide(LocalWindowSizeClass.current, maxWidth, maxHeight)
         val glass: @Composable (Modifier) -> Unit = { m ->
             Glass(
@@ -175,7 +235,7 @@ fun GameStage(
         }
         val controls: @Composable (Modifier) -> Unit = { m ->
             Column(m, horizontalAlignment = Alignment.CenterHorizontally) {
-                StatusBar(drops, target, pigments, assist && mixing, content)
+                StatusBar(drops, target, pigments, assist && mixing, content, paletteIntro)
                 Spacer(Modifier.height(10.dp))
                 Controls(
                     pigments = pigments,
@@ -210,7 +270,7 @@ fun GameStage(
         PaintBurst(
             trigger = burst,
             count = burstCount,
-            colors = listOf(target.color.toColor(), Color.White) + Pigment.BASIC.map { pigmentColor(it) },
+            colors = listOf(target.color.toColor(), Color.White) + pigments.map { pigmentColor(it) },
             origin = if (sideBySide) Offset(0.25f, 0.5f) else Offset(0.5f, 0.42f),
             modifier = Modifier.fillMaxSize(),
         )
@@ -232,9 +292,17 @@ fun GameStage(
 
 /** Live match %, hint (assist mode) or a "glass is full" note, sitting just above the blobs. */
 @Composable
-private fun StatusBar(drops: List<Pigment>, target: Target, pigments: List<Pigment>, assist: Boolean, content: Color) {
+private fun StatusBar(
+    drops: List<Pigment>,
+    target: Target,
+    pigments: List<Pigment>,
+    assist: Boolean,
+    content: Color,
+    paletteIntro: Palette?,
+) {
     val full = drops.size >= PaintMixer.MAX_DROPS
     val text: String? = when {
+        paletteIntro != null -> "${paletteIntro.displayName} paints"
         assist -> {
             val hint = remember(drops, target) { Hints.hint(drops, target, pigments) }
             val match = remember(drops, target) {

@@ -6,30 +6,44 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.srini.drip.DripApp
 import com.srini.drip.engine.EndlessRoundResult
-import com.srini.drip.engine.EndlessTargets
 import com.srini.drip.engine.Scoring
+import com.srini.drip.ui.components.BuddyMood
+import com.srini.drip.ui.components.LocalToaster
 import com.srini.drip.ui.rememberReduceMotion
+import com.srini.drip.ui.theme.toColor
 
 @Composable
 fun EndlessScreen(
@@ -38,6 +52,7 @@ fun EndlessScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val sound = (LocalContext.current.applicationContext as DripApp).container.sound
+    val toaster = LocalToaster.current
     val game = state.game
     val goHome = {
         viewModel.onLeave()
@@ -55,6 +70,18 @@ fun EndlessScreen(
     if (result != null) lastResult.value = result
     val shownTarget = result?.target ?: game.target
     val reduceMotion = rememberReduceMotion()
+
+    // Fun pop-ups: combos, lives coming back, beating your best.
+    val announcedBest = remember(game.seed) { mutableStateOf(false) }
+    LaunchedEffect(result) {
+        val r = result ?: return@LaunchedEffect
+        if (r.combo >= 2) toaster.show("Combo x${r.combo}!", "+${r.comboBonus} bonus points", BuddyMood.ECSTATIC, r.target.color.toColor())
+        if (r.lifeRestored) toaster.show("Life restored!", "3 great pours in a row", BuddyMood.HAPPY, Color(0xFFFF7A9C))
+        if (!announcedBest.value && state.bestBeforeGame > 0 && r.scoreAfter > state.bestBeforeGame) {
+            announcedBest.value = true
+            toaster.show("New best score!", "Beat your old best of ${state.bestBeforeGame}", BuddyMood.ECSTATIC)
+        }
+    }
 
     GameStage(
         target = shownTarget,
@@ -75,15 +102,18 @@ fun EndlessScreen(
                 content = content,
                 onBack = goHome,
                 title = {
-                    RollingTitle("Round ${result?.round ?: game.round}", content)
+                    RollingTitle(shownTarget.name, content)
                     Text(
-                        "aim for ${(result?.required ?: game.requiredMatch).toInt()}%",
+                        "Round ${result?.round ?: game.round} · aim for ${(result?.required ?: game.requiredMatch).toInt()}%",
                         style = MaterialTheme.typography.bodySmall,
                         color = content.copy(alpha = 0.75f),
                     )
                 },
                 trailing = {
-                    AnimatedScore(game.score, content)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        ComboBadge(game.combo, content)
+                        AnimatedScore(game.score, content)
+                    }
                     ShakyLives(game.lives, Scoring.ENDLESS_LIVES, content)
                 },
             )
@@ -95,16 +125,20 @@ fun EndlessScreen(
                     mix = r.mix,
                     target = r.target,
                     match = r.match,
-                    chips = if (r.passed) listOf("+${r.points} points") else emptyList(),
+                    chips = buildList {
+                        if (r.passed) add("+${r.points - r.comboBonus}")
+                        if (r.comboBonus > 0) add("Combo x${r.combo} +${r.comboBonus}")
+                        if (r.lifeRestored) add("+1 life")
+                    },
                     note = if (r.passed) null else "You needed ${r.required.toInt()}% · lost a life",
                     dropsUsed = r.dropsUsed,
                     thrifty = r.passed,
                     buttonText = if (r.isGameOver) "See my score" else "Next color",
                     reduceMotion = rm,
                     onContinue = viewModel::continueAfterResult,
-                    extra = if (r.passed && r.round + 1 == EndlessTargets.BLACK_UNLOCK_ROUND) {
-                        { UnlockBanner(MaterialTheme.colorScheme.onSurface, rm) }
-                    } else null,
+                    mood = moodFor(r.match, r.passed),
+                    autoAdvanceMillis = if (r.passed && !r.isGameOver) 3200L else null,
+                    extra = r.newPaletteNext?.let { p -> { PaletteBanner(p, MaterialTheme.colorScheme.onSurface, rm) } },
                 )
             }
         },
@@ -119,16 +153,44 @@ fun EndlessScreen(
                 exit = fadeOut(tween(200)),
                 modifier = Modifier.align(Alignment.Center).windowInsetsPadding(WindowInsets.safeDrawing),
             ) {
-                GameOverCard(
+                FinalScoreCard(
+                    title = "Out of drops!",
+                    scoreLabel = "Final score",
                     score = game.score,
                     best = maxOf(state.best, game.score),
                     isNewBest = state.isNewBest,
-                    roundsCleared = game.roundsCleared,
+                    detail = if (game.roundsCleared == 1) "1 round cleared" else "${game.roundsCleared} rounds cleared",
+                    buddyColor = shownTarget.color.toColor(),
                     reduceMotion = reduceMotion,
                     onPlayAgain = viewModel::playAgain,
                     onHome = goHome,
+                    factSeed = game.seed,
                 )
             }
         },
     )
+}
+
+/** "x3" pill next to the score while great matches keep coming. */
+@Composable
+fun ComboBadge(combo: Int, content: Color) {
+    AnimatedVisibility(
+        visible = combo >= 2,
+        enter = scaleIn(spring(dampingRatio = 0.35f, stiffness = 400f)) + fadeIn(),
+        exit = scaleOut() + fadeOut(),
+    ) {
+        Row {
+            Text(
+                "x$combo",
+                style = MaterialTheme.typography.titleSmall,
+                color = Color.White,
+                modifier = Modifier
+                    .semantics { contentDescription = "Combo times $combo" }
+                    .clip(RoundedCornerShape(50))
+                    .background(Color(0xFFFF6B3D))
+                    .padding(horizontal = 9.dp, vertical = 3.dp),
+            )
+            Spacer(Modifier.width(8.dp))
+        }
+    }
 }

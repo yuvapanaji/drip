@@ -12,9 +12,7 @@ class EndlessGameTest {
 
     /** A deliberately bad mix: the color furthest from the target among single pigments. */
     private fun badDrops(game: EndlessGame): List<Pigment> =
-        listOf(Pigment.maxBy { ColorScience.deltaE2000(PaintMixer.mix(listOf(it)), game.target.color) })
-
-    private fun Pigment.Companion.maxBy(sel: (Pigment) -> Double) = BASIC.maxBy(sel)
+        listOf(game.pigments.maxBy { ColorScience.deltaE2000(PaintMixer.mix(listOf(it)), game.target.color) })
 
     @Test fun startsAtRoundOneWithThreeLives() {
         val g = EndlessGame.start(7L)
@@ -22,7 +20,7 @@ class EndlessGameTest {
         assertEquals(3, g.lives)
         assertEquals(0, g.score)
         assertEquals(80.0, g.requiredMatch, 0.0)
-        assertFalse(g.blackUnlocked)
+        assertEquals(Palette.CLASSIC, g.target.palette)
         assertEquals(4, g.pigments.size)
     }
 
@@ -32,6 +30,7 @@ class EndlessGameTest {
         assertTrue(result.passed)
         assertEquals(100.0, result.match, 0.0)
         assertEquals(100, result.points)
+        assertEquals(1, result.combo)
         assertEquals(2, next.round)
         assertEquals(3, next.lives)
         assertEquals(100, next.score)
@@ -56,12 +55,34 @@ class EndlessGameTest {
         assertEquals(0, g.lives)
     }
 
-    @Test fun blackUnlocksAtRound15() {
+    @Test fun paintSetsUnlockAsYouGo() {
         var g = EndlessGame.start(5L)
-        while (g.round < 15) g = g.submit(perfectDrops(g)).second
-        assertTrue(g.blackUnlocked)
-        assertEquals(5, g.pigments.size)
-        assertEquals(94.0, g.requiredMatch, 0.0)
+        val seen = mutableSetOf<Palette>()
+        while (g.round < 19) {
+            seen += g.target.palette
+            assertEquals(4, g.pigments.size)
+            val (r, next) = g.submit(perfectDrops(g))
+            Palette.newAt(r.round + 1)?.let { assertEquals("announced before it arrives", it, r.newPaletteNext) }
+            g = next
+        }
+        assertTrue(seen.containsAll(listOf(Palette.CLASSIC, Palette.SUNSET, Palette.OCEAN, Palette.MIDNIGHT)))
+        assertEquals(96.0, g.requiredMatch, 0.0)
+    }
+
+    @Test fun combosGiveBonusAndBringLivesBack() {
+        var g = EndlessGame.start(21L)
+        g = g.submit(badDrops(g)).second // lose a life first
+        assertEquals(2, g.lives)
+        val (r1, g1) = g.submit(perfectDrops(g))
+        assertEquals(1, r1.combo); assertEquals(0, r1.comboBonus)
+        val (r2, g2) = g1.submit(perfectDrops(g1))
+        assertEquals(2, r2.combo); assertEquals(10, r2.comboBonus); assertEquals(110, r2.points)
+        val (r3, g3) = g2.submit(perfectDrops(g2))
+        assertEquals(3, r3.combo); assertEquals(20, r3.comboBonus)
+        assertTrue("3 in a row restores a life", r3.lifeRestored)
+        assertEquals(3, g3.lives)
+        val (r4, _) = g3.submit(badDrops(g3))
+        assertEquals("a miss resets the combo", 0, r4.combo)
     }
 
     @Test fun sameSeedSameGame() {

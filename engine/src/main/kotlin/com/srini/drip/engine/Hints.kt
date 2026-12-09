@@ -18,7 +18,7 @@ object Hints {
     fun hint(drops: List<Pigment>, target: Target, available: List<Pigment>): Hint {
         val recipe = Recipe.of(drops)
         if (recipe.isEmpty) {
-            val first = available.filter { it != Pigment.WHITE && it != Pigment.BLACK }
+            val first = available.filter { !it.isNeutral }.ifEmpty { available }
                 .minBy { ColorScience.deltaE2000(PaintMixer.mix(Recipe().plus(it)), target.color) }
             return Hint.StartWith(first)
         }

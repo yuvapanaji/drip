@@ -37,31 +37,41 @@ object SaveCodec {
             )
         }
         require(results.size <= base.targets.size)
-        base.copy(results = results) to dropsFromString(parts[3])
+        val run = base.copy(results = results)
+        // Only keep drops that belong to the current color's paint set.
+        run to dropsFromString(parts[3]).filter { it in run.currentTarget.palette.paints }
     }.getOrNull()
 
-    // Endless: v1|seed|round|index|lives|score|cleared|dropsUsed|targetRecipe|drops
+    // Endless v2: v2|seed|round|index|lives|score|cleared|dropsUsed|combo|palette|targetRecipe|drops
+    // (v1 had no combo/palette; v1 games made only of classic paints still resume.)
     fun encodeEndless(game: EndlessGame, drops: List<Pigment>): String = listOf(
-        "v1", game.seed, game.round, game.targetIndex, game.lives, game.score, game.roundsCleared,
-        game.dropsUsed, game.target.recipe.encode(), dropsToString(drops),
+        "v2", game.seed, game.round, game.targetIndex, game.lives, game.score, game.roundsCleared,
+        game.dropsUsed, game.combo, game.target.palette.name, game.target.recipe.encode(), dropsToString(drops),
     ).joinToString("|")
 
     fun decodeEndless(s: String): Pair<EndlessGame, List<Pigment>>? = runCatching {
         val p = s.split("|")
-        require(p.size == 10 && p[0] == "v1")
-        val recipe = Recipe.decode(p[8])
+        val v2 = p.size == 12 && p[0] == "v2"
+        val v1 = p.size == 10 && p[0] == "v1"
+        require(v1 || v2)
+        val recipe = Recipe.decode(if (v2) p[10] else p[8])
         require(!recipe.isEmpty)
+        val palette = if (v2) Palette.fromName(p[9]) ?: error("palette") else Palette.CLASSIC
+        require(recipe.colors.all { it in palette.paints }) { "Recipe doesn't fit its paint set" }
+        val drops = dropsFromString(if (v2) p[11] else p[9])
+        require(drops.all { it in palette.paints })
         val game = EndlessGame(
             seed = p[1].toLong(),
             round = p[2].toInt(),
             targetIndex = p[3].toInt(),
-            target = Target(recipe, PaintMixer.mix(recipe)),
+            target = Target(recipe, PaintMixer.mix(recipe), palette),
             lives = p[4].toInt(),
             score = p[5].toInt(),
             roundsCleared = p[6].toInt(),
             dropsUsed = p[7].toInt(),
+            combo = if (v2) p[8].toInt() else 0,
         )
         require(!game.isOver)
-        game to dropsFromString(p[9])
+        game to drops
     }.getOrNull()
 }

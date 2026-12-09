@@ -13,12 +13,16 @@ import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSiz
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.srini.drip.data.Settings
 import com.srini.drip.data.ThemeMode
 import com.srini.drip.nav.DripNav
 import com.srini.drip.ui.LocalWindowSizeClass
+import com.srini.drip.ui.components.LocalToaster
+import com.srini.drip.ui.components.ToastHost
+import com.srini.drip.ui.components.Toaster
 import com.srini.drip.ui.theme.DripTheme
 
 /** The only activity. Everything on screen is Jetpack Compose. */
@@ -38,12 +42,20 @@ class MainActivity : ComponentActivity() {
                 else -> isSystemInDarkTheme()
             }
             DripTheme(darkTheme = dark) {
-                CompositionLocalProvider(LocalWindowSizeClass provides calculateWindowSizeClass(this)) {
-                    if (s == null) {
-                        // Settings load in a few milliseconds; show plain paper meanwhile (no onboarding flash).
-                        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
-                    } else {
-                        DripNav(startWithOnboarding = !s.onboardingDone)
+                val toaster = remember { Toaster() }
+                CompositionLocalProvider(
+                    LocalWindowSizeClass provides calculateWindowSizeClass(this),
+                    LocalToaster provides toaster,
+                ) {
+                    Box(Modifier.fillMaxSize()) {
+                        if (s == null) {
+                            // Settings load in a few milliseconds; show plain paper meanwhile (no onboarding flash).
+                            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+                        } else {
+                            DripNav(startWithOnboarding = !s.onboardingDone)
+                        }
+                        // Fun pop-ups (streaks, combos, new bests) float above every screen.
+                        ToastHost(toaster)
                     }
                 }
             }

@@ -53,6 +53,7 @@ fun MenuScaffold(
     onBack: (() -> Unit)?,
     actions: @Composable () -> Unit = {},
     centerVertically: Boolean = false,
+    maxWidth: Dp = MenuMaxWidth,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val ink = MaterialTheme.colorScheme.onBackground
@@ -67,7 +68,7 @@ fun MenuScaffold(
         val screenHeight = maxHeight
         Column(
             Modifier
-                .widthIn(max = MenuMaxWidth)
+                .widthIn(max = maxWidth)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 // On tall screens (tablets) the content sits in the middle instead of hugging the top.

@@ -62,8 +62,8 @@ private data class Page(val title: String, val body: String, val bg: Recipe)
 
 private val PAGES = listOf(
     Page("Match the color", "The whole screen is your target. Fill the glass until it matches.", Recipe(blue = 2, yellow = 1, white = 2)),
-    Page("Drop by drop", "Red, yellow, blue and white mix like real paint. Blue and yellow make green!", Recipe(red = 2, yellow = 3, white = 1)),
-    Page("Make it vanish", "Nail the color and your glass disappears. Play the Daily 8 or see how far Endless goes.", Recipe(red = 1, blue = 1, white = 2)),
+    Page("Drop by drop", "Paints mix like the real thing: blue and yellow make green! Every color comes with its own set of 4 paints.", Recipe(red = 2, yellow = 3, white = 1)),
+    Page("Make it vanish", "Nail the color and your glass disappears. Play the Daily 5, beat the clock in Rush, or just relax in Zen.", Recipe(red = 1, blue = 1, white = 2)),
 )
 
 @Composable

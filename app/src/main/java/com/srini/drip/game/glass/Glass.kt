@@ -267,6 +267,20 @@ private fun DrawScope.drawGlass(
                     drawSwirlFallback(liquid, impact, g.width, p, fx.fromColor, fx.toColor)
                 }
             }
+            // A few lazy bubbles rising through the paint (hidden when the glass vanishes).
+            if (!reduceMotion && show > 0.5f) {
+                val depth = g.bottom - levelY
+                if (depth > g.height * 0.08f) {
+                    for (i in 0 until 5) {
+                        val speed = 0.12f + 0.05f * i
+                        val phase = ((time * speed + i * 0.37f) % 1f)
+                        val bx = g.left + g.width * (0.25f + 0.12f * i) + sin(time * 1.3f + i) * g.width * 0.02f
+                        val by = g.bottom - depth * phase
+                        val br = g.width * (0.008f + 0.004f * (i % 3)) * (0.6f + 0.4f * phase)
+                        drawCircle(Color.White.copy(alpha = 0.22f * show * (1f - phase * 0.6f)), radius = br, center = Offset(bx, by))
+                    }
+                }
+            }
             // Thin bright meniscus line.
             drawPath(
                 Path().apply {

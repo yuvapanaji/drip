@@ -1,9 +1,11 @@
 # Drip
 
 A calm Android color-mixing game. The target color fills the screen; a glass sits in the middle.
-Add paint drops (red, yellow, blue, white, and black later in Endless) until the glass matches so well it seems to vanish.
-Daily Run (the same 8 colors for everyone each day) and Endless mode, with a palette calendar, streaks, stats and Share.
-No ads, accounts or tracking.
+Add paint drops until the glass matches so well it seems to vanish. Every color has its own set of 4 paints
+(Classic red/yellow/blue/white, Sunset, Ocean, Garden, Candy, Desert, Midnight, Storm).
+Modes: Daily 5 (the same 5 colors for everyone each day), Endless (combos, paint sets unlock as you climb),
+Rush (60 seconds), Zen (no score) and Recipe Quiz. Palette calendar, streak badges, stats, Share, Dot the mascot,
+pop-up cheers and an optional 6 pm reminder. No ads, accounts or tracking.
 
 **Status:** All 7 milestones done (version 1.0.0), plus automatic "Drip Beta" updates from GitHub. See `CLAUDE.md`.
 
@@ -11,7 +13,7 @@ Three versions of the app come out of this project:
 
 | Name on phone | What it's for | Updates |
 |---|---|---|
-| **Drip** | Google Play. Fully offline, no permissions | through Google Play |
+| **Drip** | Google Play. Fully offline; only asks for notifications if you turn on the reminder | through Google Play |
 | **Drip Beta** | your own phones before launch | **itself, from GitHub**, every time you push to `main` |
 | **Drip Dev** | quick testing over USB | `run-on-phone.ps1` |
 
@@ -71,7 +73,7 @@ Each time you want the newest version:
 ```powershell
 $env:JAVA_HOME="$env:USERPROFILE\Android\jdk17"; $env:ANDROID_HOME="$env:USERPROFILE\Android\sdk"
 ```
-- `.\gradlew.bat :engine:test`: game-rule unit tests (54 tests)
+- `.\gradlew.bat :engine:test`: game-rule unit tests (64 tests)
 - `.\gradlew.bat assemblePlayDebug`: Drip Dev APK → `app/build/outputs/apk/play/debug/`
 - `.\gradlew.bat bundlePlayRelease`: signed Play bundle (needs `keystore.properties`)
 - `.\gradlew.bat assembleBetaRelease`: Drip Beta (normally built by GitHub, see above)
@@ -85,20 +87,25 @@ Drip/
 ├─ engine/                 Pure Kotlin game rules (no Android), unit-tested
 │  └─ src/main/kotlin/com/srini/drip/engine/
 │     PaintMixer, ColorScience   paint mixing (RYB), CIEDE2000 matching
-│     TargetGenerator            seeded targets (daily + endless)
-│     DailyRun, EndlessGame      the two modes' rules
+│     Pigment                    16 paints + the 8 paint sets (Palette)
+│     TargetGenerator            seeded targets (daily, endless, zen, rush)
+│     DailyRun, EndlessGame      Daily and Endless rules (combos)
+│     Modes                      Rush and Recipe Quiz rules
+│     Fun                        color names, paint facts, streak titles
 │     Scoring, Streaks, Hints    numbers, streaks, assist hints
 │     SaveCodec                  saving games in progress
 ├─ app/src/main/java/com/srini/drip/
 │  ├─ MainActivity, DripApp      start-up, theme, app container
 │  ├─ nav/                       screen switching with animations
 │  ├─ home/ daily/ game/         Home, Daily Run, Endless + shared game stage
+│  ├─ modes/                     Rush, Zen, Recipe Quiz
+│  ├─ notify/                    optional daily reminder (WorkManager)
 │  ├─ game/glass/                the glass: drops, splash, swirl shader, tilt
 │  ├─ history/ settings/ onboarding/
 │  ├─ data/                      Room history, DataStore settings/stats/progress
 │  ├─ audio/                     sounds synthesized in code
 │  ├─ update/                    updater interface (Beta updater in app/src/beta, none in app/src/play)
-│  ├─ ui/                        theme, fonts, buttons, icons, confetti
+│  ├─ ui/                        theme, fonts, buttons, icons, confetti, Dot the mascot, pop-ups, streak badge
 │  └─ debug/                     developer color mixer (debug builds only)
 ├─ app/schemas/                  database schema history (for safe upgrades)
 ├─ store/                        Play listing text, privacy policy, art (+ StoreArt.java)

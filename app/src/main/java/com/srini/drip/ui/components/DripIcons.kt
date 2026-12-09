@@ -94,6 +94,12 @@ object DripIcons {
         "M6.5,7 L7.4,19 A1.2,1.2 0 0 0 8.6,20 H15.4 A1.2,1.2 0 0 0 16.6,19 L17.5,7",
     )
 
+    val Bell: ImageVector = stroked(
+        "Bell",
+        "M6,16.5 V11 A6,6 0 0 1 18,11 V16.5 L19.5,18 H4.5 Z",
+        "M10,20.5 A2.2,2.2 0 0 0 14,20.5",
+    )
+
     val Sparkle: ImageVector = filled("Sparkle", "M12,2.5 L13.9,9.1 L20.5,11 L13.9,12.9 L12,19.5 L10.1,12.9 L3.5,11 L10.1,9.1 Z")
 
     val Book: ImageVector = stroked("Book", "M5,4.5 H17 A1.5,1.5 0 0 1 18.5,6 V19.5 H6.5 A1.5,1.5 0 0 1 5,18 Z", "M5,18 A1.5,1.5 0 0 1 6.5,16.5 H18.5", "M9,8.5 H14.5")

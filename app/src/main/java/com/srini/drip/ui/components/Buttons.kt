@@ -106,7 +106,7 @@ fun PaintBlob(
                     onClick()
                 },
             )
-            .semantics { contentDescription = "Add a ${pigmentName(pigment).lowercase()} drop" },
+            .semantics { contentDescription = pigmentName(pigment).lowercase().let { n -> "Add ${if (n.first() in "aeiou") "an" else "a"} $n drop" } },
     ) {
         val r = this.size.minDimension * 0.42f
         val c = Offset(this.size.width / 2f, this.size.height / 2f - r * 0.04f)

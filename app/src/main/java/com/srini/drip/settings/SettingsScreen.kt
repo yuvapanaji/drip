@@ -1,6 +1,10 @@
 package com.srini.drip.settings
 
+import android.Manifest
 import android.content.Context
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import com.srini.drip.notify.Reminders
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
@@ -61,7 +65,8 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun SettingsScreen(onBack: () -> Unit, onReplayIntro: () -> Unit) {
-    val container = (LocalContext.current.applicationContext as DripApp).container
+    val context = LocalContext.current
+    val container = (context.applicationContext as DripApp).container
     val store = container.settings
     val settings by store.settings.collectAsStateWithLifecycle(initialValue = Settings())
     val scope = rememberCoroutineScope()
@@ -69,6 +74,11 @@ fun SettingsScreen(onBack: () -> Unit, onReplayIntro: () -> Unit) {
     var confirmReset by remember { mutableStateOf(false) }
     var showLicenses by remember { mutableStateOf(false) }
     var resetDone by remember { mutableStateOf(false) }
+    // Android 13+: ask for notification permission only when the reminder is switched on.
+    val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        scope.launch { store.setReminders(granted) }
+        if (granted) Reminders.schedule(context)
+    }
 
     MenuScaffold(title = "Settings", onBack = onBack) {
         Section("Feel")
@@ -78,6 +88,17 @@ fun SettingsScreen(onBack: () -> Unit, onReplayIntro: () -> Unit) {
         }
         ToggleRow(DripIcons.Vibrate, "Haptics", "A light tick with every drop", settings.haptics) { scope.launch { store.setHaptics(it) } }
         ToggleRow(DripIcons.Wave, "Tilt slosh", "Paint sways gently when you tilt your phone", settings.slosh) { scope.launch { store.setSlosh(it) } }
+        ToggleRow(DripIcons.Bell, "Daily reminder", "A friendly nudge at 6 pm, only if you haven't played yet", settings.reminders) { on ->
+            if (!on) {
+                scope.launch { store.setReminders(false) }
+                Reminders.cancel(context)
+            } else if (Reminders.canNotify(context)) {
+                scope.launch { store.setReminders(true) }
+                Reminders.schedule(context)
+            } else {
+                askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
 
         Section("Help")
         ToggleRow(

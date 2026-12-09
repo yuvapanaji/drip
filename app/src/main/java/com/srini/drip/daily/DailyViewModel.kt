@@ -13,6 +13,7 @@ import com.srini.drip.engine.DailyTargetResult
 import com.srini.drip.engine.PaintMixer
 import com.srini.drip.engine.Pigment
 import com.srini.drip.engine.ShareText
+import com.srini.drip.engine.Streaks
 import com.srini.drip.game.glass.DropChange
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,17 +21,22 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
-/** Shown after the 8th target. */
+/** Shown after the last color of a run. */
 data class RunSummary(
     val run: DailyRun,
     val isNewBest: Boolean,
     val bestToday: Int,
     val shareText: String,
+    /** Current streak after this run. */
+    val streak: Int = 0,
+    /** True the first time today's Daily is finished (the streak just grew). */
+    val firstFinishToday: Boolean = false,
 )
 
 data class DailyUiState(
@@ -100,7 +106,7 @@ class DailyViewModel(private val app: AppContainer) : ViewModel() {
     }
 
     fun addDrop(p: Pigment) = _state.update { s ->
-        if (!s.isMixing || s.drops.size >= PaintMixer.MAX_DROPS || p == Pigment.BLACK) s
+        if (!s.isMixing || s.drops.size >= PaintMixer.MAX_DROPS || p !in (s.run?.currentTarget?.palette?.paints ?: emptyList())) s
         else s.copy(drops = s.drops + p, change = DropChange(s.change.serial + 1, p))
     }
 
@@ -125,15 +131,21 @@ class DailyViewModel(private val app: AppContainer) : ViewModel() {
             if (first) app.daily.countAttempt(next.date)
             app.stats.addDrops(s.drops.size)
             if (next.isComplete) {
+                val wasDone = app.daily.get(next.date)?.completed == true
                 val isBest = app.daily.recordFinishedRun(next)
                 val record = app.daily.get(next.date)
                 val best = record?.bestScore ?: next.displayScore
+                val finished = app.daily.observeAll().first()
+                    .filter { it.completed }
+                    .mapNotNull { runCatching { LocalDate.parse(it.date) }.getOrNull() }
+                val streak = Streaks.compute(finished, LocalDate.now()).current
+                // Share the day's best run (its matches), with the day's colors.
                 val share = if (record != null && record.completed) {
-                    ShareText.daily(next.date, record.bestScore, record.matches, record.assisted)
+                    ShareText.daily(next.date, record.bestScore, next.maxScore, next.targets, record.matches, record.assisted, streak)
                 } else {
-                    ShareText.daily(next.date, next.displayScore, next.results.map { it.match }, next.assisted)
+                    ShareText.daily(next.date, next.displayScore, next.maxScore, next.targets, next.results.map { it.match }, next.assisted, streak)
                 }
-                pendingSummary = RunSummary(next, isBest, best, share)
+                pendingSummary = RunSummary(next, isBest, best, share, streak, firstFinishToday = !wasDone)
             }
         }
     }
@@ -157,7 +169,7 @@ class DailyViewModel(private val app: AppContainer) : ViewModel() {
                     run = run,
                     isNewBest = false,
                     bestToday = run.displayScore,
-                    shareText = ShareText.daily(run.date, run.displayScore, run.results.map { it.match }, run.assisted),
+                    shareText = ShareText.daily(run.date, run.displayScore, run.maxScore, run.targets, run.results.map { it.match }, run.assisted),
                 )
                 _state.update { it.copy(result = null, summary = summary) }
                 pendingSummary = null
