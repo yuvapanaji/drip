@@ -136,23 +136,24 @@ fun QuizScreen(onHome: () -> Unit, viewModel: QuizViewModel = viewModel(factory 
     }
     val options: @Composable () -> Unit = {
         AnimatedContent(
-            targetState = state.index,
+            targetState = state.index to q,
+            contentKey = { it.first },
             transitionSpec = {
                 (slideInHorizontally(spring(dampingRatio = 0.8f, stiffness = 380f)) { it / 2 } + fadeIn()) togetherWith
                     (slideOutHorizontally { -it / 2 } + fadeOut())
             },
             label = "question",
-        ) { _ ->
+        ) { (shownIndex, shown) ->
             Column(
                 Modifier.widthIn(max = 480.dp).fillMaxWidth().padding(horizontal = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                q.options.forEachIndexed { i, recipe ->
+                shown.options.forEachIndexed { i, recipe ->
                     OptionCard(
                         recipe = recipe,
                         index = i,
-                        picked = state.picked,
-                        correct = q.correct,
+                        picked = if (shownIndex == state.index) state.picked else null,
+                        correct = shown.correct,
                         reduceMotion = reduceMotion,
                         onPick = { viewModel.pick(i) },
                     )
